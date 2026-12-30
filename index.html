@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REVO</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#04021a;color:#fff;font-family:system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:8px 8px 110px}
+header{display:flex;justify-content:space-between;align-items:center}
+header img{width:130px;border-radius:12px}
+input,button{font:inherit;color:#fff;border:0;background:none;padding:8px;cursor:pointer}
+input{width:100%;background:#15103a;border-radius:14px;margin-bottom:8px;padding:11px}
+svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.gold,.solid{background:#7b16ff;border-radius:14px;padding:10px 18px}
+article,.box{background:#090626;border:1px solid #2b1d6b;border-radius:22px;padding:8px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:8px}
+.av{width:42px;height:42px;border-radius:50%;border:2px solid #8a16ff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.end{margin-inline-start:auto}
+article img{width:100%;border-radius:16px;display:block;margin:8px 0}
+.on{color:#9b2cff}.on svg{fill:currentColor}
+small{color:#a9a4cc}
+nav{position:fixed;bottom:8px;left:8px;right:8px;max-width:444px;margin:auto;display:flex;justify-content:space-around;padding:6px;background:#090626;border:2px solid #5a22e8;border-radius:28px;box-shadow:0 0 18px #6a1cff99}
+nav[hidden],header div[hidden]{display:none}
+nav button{font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+form.c{display:flex;gap:6px}form.c input{margin:0;min-width:0}
+html,body{overflow-x:hidden;width:100%}
+article{width:100%}article p,article div{overflow-wrap:anywhere}
+.logo{font:italic 900 36px 'Exo 2',system-ui,sans-serif;letter-spacing:2px;padding:0 6px;background:linear-gradient(#fff 35%,#b98cff 60%,#7b16ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #7b16ff)}
+#acts button{background:#7b16ff;border-radius:14px;padding:8px 14px}
+#stories{display:flex;gap:12px;overflow-x:auto;padding:8px 0 12px;font-size:12px}
+#stories[hidden]{display:none}
+#stories>*{flex:0 0 70px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;white-space:nowrap;overflow:hidden}
+.ring{width:64px;height:64px;border-radius:50%;border:3px solid #8a16ff;background:#15103a center/cover;display:flex;align-items:center;justify-content:center;font-size:30px}
+#viewer{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;z-index:5}
+#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:90%}
+nav{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;z-index:2}
+nav button.act{color:#c79bff;text-shadow:0 0 8px #a24bff}nav button.act svg{filter:drop-shadow(0 0 6px #a24bff)}
+</style>
+</head>
+<body>
+<main><header><b class="logo" dir="ltr" translate="no">REVO</b><div id="acts" hidden><button data-a="new" aria-label="new"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg> نشر</button></div></header><p id="msg" role="status"></p><div id="stories" hidden></div><div id="view"></div></main>
+<nav id="nav" hidden><button data-a="feed" aria-label="الرئيسية"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>الرئيسية</button><button data-a="search" aria-label="بحث"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>بحث</button><button data-a="me" aria-label="ملفك الشخصي"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-8 15-8 16 0"/></svg>ملفك الشخصي</button></nav>
+<div id="viewer" hidden><img alt="قصة"></div>
+<script>
+// ضع هنا بيانات مشروعك من Supabase
+const URL_ = 'https://kirblkfrtvjlwipfdmjk.supabase.co';
+const KEY  = 'sb_publishable_M8sdoIJJeWsEzbL13m81qA_yAm68GKr';
+
+const icon = p => `<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+const $ = s => document.querySelector(s);
+const say = t => { $('#msg').textContent = t || ''; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db, me = null;
+
+function authView() {
+  for (const i of ['#nav','#acts','#stories']) $(i).hidden = true;
+  $('#view').innerHTML = `<form class="box" id="auth">
+    <input name="name" placeholder="الاسم (للحساب الجديد)" maxlength="30">
+    <input name="email" type="email" placeholder="البريد الإلكتروني" required>
+    <input name="pass" type="password" placeholder="كلمة السر (8 أحرف على الأقل)" minlength="8" required>
+    <button class="gold" value="in">دخول</button> <button value="up">حساب جديد</button></form>`;
+}
+function newView() {
+  $('#view').innerHTML = `<form class="box" id="post">
+    <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required>
+    <input name="caption" placeholder="اكتب وصفًا" maxlength="500">
+    <button class="gold">انشر</button></form>`;
+}
+async function feed(mine, q) {
+  let query = db.from('posts')
+    .select('id,user_id,caption,image_path,created_at,profiles!posts_user_id_fkey(name),likes(user_id),comments(body,created_at,profiles(name))')
+    .order('created_at', { ascending: false }).limit(30);
+  if (mine) query = query.eq('user_id', me.id);
+  if (q) query = query.ilike('caption', `%${q}%`);
+  const { data, error } = await query;
+  if (error) return say(error.message);
+  const html = data.map(p => {
+    const url = db.storage.from('media').getPublicUrl(p.image_path).data.publicUrl;
+    const liked = p.likes.some(l => l.user_id === me.id);
+    const comments = p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map(c => `<div><b>${esc(c.profiles.name)}</b> ${esc(c.body)}</div>`).join('');
+    return `<article><div class="row"><div class="av">${esc(p.profiles.name[0])}</div><div><b>${esc(p.profiles.name)}</b><br><small>${new Date(p.created_at).toLocaleDateString('ar')}</small></div>
+      ${p.user_id === me.id ? `<button class="end" data-del="${p.id}">حذف</button>` : ''}</div>
+      <img src="${esc(url)}" alt="">
+      <button data-like="${p.id}" data-on="${liked ? 1 : ''}" class="${liked ? 'on' : ''}">${icon('M12 20S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 15 12 20 12 20z')} ${p.likes.length}</button>
+      <span>${icon('M12 3a9 9 0 0 0-8 13l-1 5 5-1a9 9 0 1 0 4-17z')} ${p.comments.length}</span>
+      <p><b>${esc(p.profiles.name)}</b> ${esc(p.caption)}</p>${comments}
+      <form class="c" data-post="${p.id}"><input name="body" placeholder="أضف تعليقًا" maxlength="300" required><button>إرسال</button></form></article>`;
+  }).join('') || '<p>لا توجد منشورات.</p>';
+  if (q === undefined) $('#view').innerHTML = html; else $('#res').innerHTML = html;
+}
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, d = new FormData(f), btn = e.submitter;
+  say(''); if (btn) btn.disabled = true;
+  let error;
+  if (f.id === 'auth') {
+    const email = d.get('email'), password = d.get('pass');
+    ({ error } = btn.value === 'up'
+      ? await db.auth.signUp({ email, password, options: { data: { name: d.get('name') } } })
+      : await db.auth.signInWithPassword({ email, password }));
+  } else if (f.id === 'post') {
+    const file = d.get('file');
+    if (file.size > 5 * 1024 * 1024) error = { message: 'الصورة أكبر من 5 ميغابايت' };
+    else {
+      const path = `${me.id}/${Date.now()}.${file.type.split('/')[1]}`;
+      ({ error } = await db.storage.from('media').upload(path, file));
+      if (!error) ({ error } = await db.from('posts').insert({ image_path: path, caption: d.get('caption') }));
+      if (!error) await feed();
+    }
+  } else {
+    ({ error } = await db.from('comments').insert({ post_id: f.dataset.post, body: d.get('body') }));
+    if (!error) await feed();
+  }
+  if (btn) btn.disabled = false;
+  if (error) say(error.message);
+});
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-a],[data-like],[data-del]');
+  if (!t) return;
+  say('');
+  if (t.dataset.a === 'feed') return feed();
+  if (t.dataset.a === 'me') return feed(true);
+  if (t.dataset.a === 'search') {
+    $('#view').innerHTML = '<input id="q" placeholder="ابحث في الأوصاف"><div id="res"></div>';
+    return;
+  }
+  if (t.dataset.del) {
+    if (t.textContent !== 'تأكيد الحذف') { t.textContent = 'تأكيد الحذف'; return; }
+    const { error } = await db.from('posts').delete().eq('id', t.dataset.del);
+    return error ? say(error.message) : feed();
+  }
+  if (t.dataset.a === 'new') return newView();
+  if (t.dataset.a === 'out') return db.auth.signOut();
+  const post_id = t.dataset.like;
+  const { error } = t.dataset.on
+    ? await db.from('likes').delete().match({ post_id, user_id: me.id })
+    : await db.from('likes').insert({ post_id });
+  if (error) say(error.message); else feed();
+});
+
+document.addEventListener('input', e => { if (e.target.id === 'q') feed(false, e.target.value.trim()); });
+
+let shown = [];
+const pic = path => db.storage.from('media').getPublicUrl(path).data.publicUrl;
+async function stories() {
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { data, error } = await db.from('stories').select('image_path,profiles(name)').gt('created_at', since).order('created_at', { ascending: false });
+  shown = data || [];
+  if (error) say('القصص: ' + error.message);
+  $('#stories').innerHTML = '<label><span class="ring">+</span>أضف قصة<input type="file" id="sf" accept="image/jpeg,image/png,image/webp" hidden></label>' +
+    shown.map((s, i) => `<button data-story="${i}"><span class="ring" style="background-image:url('${esc(pic(s.image_path))}')"></span>${esc(s.profiles.name)}</button>`).join('');
+}
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'sf' || !e.target.files[0]) return;
+  const file = e.target.files[0];
+  if (file.size > 5 * 1024 * 1024) return say('الصورة أكبر من 5 ميغابايت');
+  say('جارٍ رفع القصة…');
+  const path = `${me.id}/story-${Date.now()}.${file.type.split('/')[1]}`;
+  let { error } = await db.storage.from('media').upload(path, file);
+  if (!error) ({ error } = await db.from('stories').insert({ image_path: path }));
+  if (error) return say(error.message);
+  say(''); stories();
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('#viewer')) $('#viewer').hidden = true;
+  const s = e.target.closest('[data-story]');
+  if (s) { $('#viewer img').src = pic(shown[s.dataset.story].image_path); $('#viewer').hidden = false; }
+  const n = e.target.closest('[data-a]');
+  if (!n) return;
+  $('#stories').hidden = n.dataset.a !== 'feed';
+  if (n.dataset.a === 'feed') stories();
+  if (n.closest('nav')) document.querySelectorAll('nav button').forEach(b => b.classList.toggle('act', b === n));
+});
+
+if (URL_.startsWith('PASTE')) say('ضع رابط Supabase والمفتاح في أول الكود.');
+else {
+  db = supabase.createClient(URL_, KEY);
+  db.auth.onAuthStateChange((_event, session) => setTimeout(() => {
+    const next = session?.user ?? null;
+    if (next && next.id === me?.id) return;
+    me = next;
+    if (me) { $('#nav').hidden = false; $('#acts','#stories').hidden = false; $('#stories').hidden = false; $('nav button').classList.add('act'); stories(); feed(); } else authView();
+  }));
+}
+</script>
+</body>
+</html>
