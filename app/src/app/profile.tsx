@@ -1,3 +1,4 @@
+import Avatar from '../components/avatar';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -33,7 +34,7 @@ export default function Profile() {
           <Text style={s.title}>{p.username || 'revo'}</Text>
         </View>
         <View style={s.row}>
-          <Text style={s.crown}>👑</Text>
+          <Avatar />
           {['منشور', 'متابِع', 'متابَع'].map((l) => (
             <View key={l}><Text style={s.title}>0</Text><Text style={s.muted}>{l}</Text></View>
           ))}
