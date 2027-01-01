@@ -1,6 +1,7 @@
 import { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import Comments from '../components/comments';
 import Login from '../components/login';
 import NewPost from '../components/new-post';
 import { clearPosts } from '../components/posts';
@@ -49,6 +50,7 @@ export default function Layout() {
       ))}
       <TabBar />
       <NewPost />
+      <Comments />
     </View>
   );
 }

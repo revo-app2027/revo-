@@ -8,11 +8,13 @@ export type Post = {
   image_url: string;
   caption: string | null;
   profiles: { username: string | null; avatar_url: string | null } | null;
+  likes: { user_id: string }[];
+  comments: { count: number }[];
 };
 
-type State = { posts: Post[]; me: string; loading: boolean; composing: boolean };
+type State = { posts: Post[]; me: string; loading: boolean; composing: boolean; commenting: string };
 
-let state: State = { posts: [], me: '', loading: false, composing: false };
+let state: State = { posts: [], me: '', loading: false, composing: false, commenting: '' };
 const listeners = new Set<() => void>();
 
 function set(change: Partial<State>) {
@@ -30,13 +32,48 @@ export function usePosts() {
 
 export const openNewPost = () => set({ composing: true });
 export const closeNewPost = () => set({ composing: false });
-export const clearPosts = () => set({ posts: [], me: '', loading: false, composing: false });
+export const clearPosts = () => set({ posts: [], me: '', loading: false, composing: false, commenting: '' });
+export const openComments = (id: string) => set({ commenting: id });
+export const closeComments = () => set({ commenting: '' });
+
+function update(id: string, change: (post: Post) => Post) {
+  set({ posts: state.posts.map((p) => (p.id === id ? change(p) : p)) });
+}
+
+export const setCommentCount = (id: string, count: number) => update(id, (p) => ({ ...p, comments: [{ count }] }));
+
+const busy = new Set<string>();
+
+export async function toggleLike(post: Post) {
+  const me = state.me;
+  if (!me || busy.has(post.id)) return;
+  busy.add(post.id);
+  const liked = post.likes.some((l) => l.user_id === me);
+  const apply = (on: boolean) => update(post.id, (p) => ({
+    ...p,
+    likes: [...p.likes.filter((l) => l.user_id !== me), ...(on ? [{ user_id: me }] : [])],
+  }));
+  apply(!liked); // يتغير فوراً قبل رد السيرفر
+  try {
+    const profile = await supabase.from('profiles').upsert({ id: me });
+    if (profile.error) throw profile.error;
+    const { error } = liked
+      ? await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', me)
+      : await supabase.from('likes').insert({ post_id: post.id });
+    if (error) throw error;
+  } catch (e: any) {
+    apply(liked);
+    Alert.alert('خطأ', e.message);
+  } finally {
+    busy.delete(post.id);
+  }
+}
 
 export async function loadPosts() {
   set({ loading: true });
   const { data: auth } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('posts')
-    .select('id, user_id, image_url, caption, profiles(username, avatar_url)')
+    .select('id, user_id, image_url, caption, profiles!posts_user_id_fkey(username, avatar_url), likes(user_id), comments(count)')
     .order('created_at', { ascending: false }).limit(60);
   set({ loading: false, me: auth.session?.user.id ?? '', ...(data ? { posts: data as unknown as Post[] } : {}) });
   if (error) Alert.alert('خطأ', error.message);
