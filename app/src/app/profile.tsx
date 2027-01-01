@@ -1,10 +1,10 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Image, ImageSourcePropType, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
+import { go } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
 
@@ -13,12 +13,11 @@ const glow = ['#4FA3FF', '#8B1CFF', '#E04BFF'] as const;
 const fields = [['username', 'اسم المستخدم'], ['name', 'الاسم'], ['bio', 'نبذة عنك']] as const;
 const sections = [['نشر', img.grid], ['ريلز', img.reels], ['إعادة نشر', img.repost], ['المحفوظات', img.save]] as const;
 const emptyText = ['لا توجد منشورات بعد', 'لا توجد ريلز بعد', 'لا يوجد إعادة نشر بعد', 'لا توجد محفوظات بعد'];
-const tabs = [['ملفك الشخصي', img.person], ['بحث', img.search], ['الرسائل', img.chat], ['ريلز', img.bReels], ['الرئيسية', img.home]] as const;
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
 const Pic = ({ uri, size, color }: { uri: string; size: number; color?: string }) => (
   <Image source={{ uri } as ImageSourcePropType} style={{ width: size, height: size, tintColor: color }} />
 );
-const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const goHome = () => go('index');
 
 function Ring({ children, style, inner }: { children: ReactNode; style: StyleProp<ViewStyle>; inner: StyleProp<ViewStyle> }) {
   return (
@@ -68,7 +67,7 @@ export default function Profile() {
   );
 
   return (
-    <SafeAreaView style={s.screen}>
+    <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
       <View style={s.topBar}>
         <View style={s.side}>
           <Pressable onPress={soon} style={s.plusBox} hitSlop={8}>
@@ -156,15 +155,6 @@ export default function Profile() {
           {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة أو فيديو</Text>}
         </Pressable>
       </ScrollView>
-
-      <Ring style={s.tabRing} inner={s.tabBar}>
-        {tabs.map(([label, uri], i) => (
-          <Pressable key={label} style={s.center} hitSlop={10} onPress={i === 0 ? undefined : i === 4 ? goHome : soon}>
-            <Pic uri={uri} size={30} color={i === 0 ? '#B26BFF' : '#FFFFFF'} />
-            <Text style={[s.tabText, i === 0 && s.active]}>{label}</Text>
-          </Pressable>
-        ))}
-      </Ring>
     </SafeAreaView>
   );
 }
@@ -200,8 +190,4 @@ const s = StyleSheet.create({
   underlineOn: { backgroundColor: '#B26BFF', boxShadow: '0 0 8px #B26BFF' },
   empty: { margin: 16, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: '#0D0A24' },
   emptyTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  tabRing: { marginHorizontal: 10, marginBottom: 8, borderRadius: 32, padding: 2, boxShadow: '0 0 14px #8B1CFFAA' },
-  tabBar: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 9, borderRadius: 30, backgroundColor: '#0D0A24' },
-  tabText: { color: '#FFFFFF', fontSize: 10, marginTop: 2 },
-  active: { color: '#B26BFF', fontWeight: '800' },
 });

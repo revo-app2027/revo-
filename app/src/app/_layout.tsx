@@ -1,17 +1,57 @@
 import { Session } from '@supabase/supabase-js';
-import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import Login from '../components/login';
+import TabBar from '../components/tab-bar';
+import { go, useTab } from '../components/tabs-state';
 import { supabase } from '../lib/supabase';
+import Home from './index';
+import Messages from './messages';
+import Profile from './profile';
+import Reels from './reels';
+import Search from './search';
+
+const screens = [['index', Home], ['profile', Profile], ['search', Search], ['messages', Messages], ['reels', Reels]] as const;
 
 export default function Layout() {
   const [session, setSession] = useState<Session | null>(null);
+  const tab = useTab();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, value) => setSession(value));
+    const { data } = supabase.auth.onAuthStateChange((event, value) => {
+      if (event === 'SIGNED_OUT') go('index');
+      setSession(value);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // زر الرجوع بالأندرويد يرجع للرئيسية
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (tab === 'index') return false;
+      go('index');
+      return true;
+    });
+    return () => back.remove();
+  }, [tab]);
+
   if (!session) return <Login />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+
+  // كل الصفحات تبقى محمّلة، فالتنقل بينها فوري
+  return (
+    <View style={s.app}>
+      {screens.map(([name, Screen]) => (
+        <View key={name} style={[s.page, name !== tab && s.hidden]}>
+          <Screen />
+        </View>
+      ))}
+      <TabBar />
+    </View>
+  );
 }
+
+const s = StyleSheet.create({
+  app: { flex: 1, backgroundColor: '#05031A' },
+  page: { flex: 1 },
+  hidden: { display: 'none' },
+});
