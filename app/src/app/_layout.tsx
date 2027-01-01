@@ -2,6 +2,8 @@ import { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import Login from '../components/login';
+import NewPost from '../components/new-post';
+import { clearPosts } from '../components/posts';
 import TabBar from '../components/tab-bar';
 import { go, useTab } from '../components/tabs-state';
 import { supabase } from '../lib/supabase';
@@ -19,7 +21,7 @@ export default function Layout() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, value) => {
-      if (event === 'SIGNED_OUT') go('index');
+      if (event === 'SIGNED_OUT') { go('index'); clearPosts(); }
       setSession(value);
     });
     return () => data.subscription.unsubscribe();
@@ -46,6 +48,7 @@ export default function Layout() {
         </View>
       ))}
       <TabBar />
+      <NewPost />
     </View>
   );
 }

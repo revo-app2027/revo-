@@ -1,10 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Image, ImageSourcePropType, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Alert, Image, ImageSourcePropType, Modal, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
 import Header from '../components/header';
+import { confirmRemove, openNewPost, Post, usePosts } from '../components/posts';
 import { go } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -32,6 +33,10 @@ export default function Profile() {
   const [p, setP] = useState({ username: '', name: '', bio: '' });
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState(0);
+  const { posts, me } = usePosts();
+  const mine = posts.filter((post) => post.user_id === me);
+  const [viewing, setViewing] = useState<Post | null>(null);
+  const shown = mine.find((post) => post.id === viewing?.id);
 
   useEffect(() => {
     (async () => {
@@ -71,7 +76,7 @@ export default function Profile() {
     <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
       <Header
         left={<>
-          <Pressable onPress={soon} style={s.plusBox} hitSlop={8}>
+          <Pressable onPress={openNewPost} style={s.plusBox} hitSlop={8}>
             <Ionicons name="add" size={22} color="#FFFFFF" />
           </Pressable>
           <Pressable onPress={settings} hitSlop={10}>
@@ -95,9 +100,9 @@ export default function Profile() {
             </View>
             <Text style={s.handle}>@{p.username || 'revo'}</Text>
             <View style={s.counts}>
-              {['منشورات', 'متابِعون', 'يتابع'].map((label) => (
+              {['منشورات', 'متابِعون', 'يتابع'].map((label, i) => (
                 <View key={label} style={s.center}>
-                  <Text style={s.count}>0</Text>
+                  <Text style={s.count}>{i === 0 ? mine.length : 0}</Text>
                   <Text style={s.muted}>{label}</Text>
                 </View>
               ))}
@@ -149,12 +154,38 @@ export default function Profile() {
           ))}
         </View>
 
-        <Pressable style={s.empty} onPress={soon}>
-          <Pic uri={img.camera} size={52} color="#B26BFF" />
-          <Text style={s.emptyTitle}>{emptyText[section]}</Text>
-          {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة أو فيديو</Text>}
-        </Pressable>
+        {section === 0 && mine.length > 0 ? (
+          <View style={s.grid}>
+            {mine.map((post) => (
+              <Pressable key={post.id} style={s.cell} onPress={() => setViewing(post)}>
+                <Image source={{ uri: post.image_url }} style={s.thumb} />
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <Pressable style={s.empty} onPress={section === 0 ? openNewPost : soon}>
+            <Pic uri={img.camera} size={52} color="#B26BFF" />
+            <Text style={s.emptyTitle}>{emptyText[section]}</Text>
+            {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة</Text>}
+          </Pressable>
+        )}
       </ScrollView>
+
+      <Modal visible={!!shown} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
+        {shown && (
+          <View style={s.viewer}>
+            <Pressable style={s.close} onPress={() => setViewing(null)} hitSlop={12}>
+              <Ionicons name="close" size={30} color="#FFFFFF" />
+            </Pressable>
+            <Image source={{ uri: shown.image_url }} style={s.big} />
+            {shown.caption ? <Text style={s.viewerText}>{shown.caption}</Text> : null}
+            <Pressable style={s.delete} onPress={() => confirmRemove(shown)}>
+              <Ionicons name="trash-outline" size={20} color="#FF6B81" />
+              <Text style={s.deleteText}>حذف المنشور</Text>
+            </Pressable>
+          </View>
+        )}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -187,5 +218,14 @@ const s = StyleSheet.create({
   underline: { height: 3, alignSelf: 'stretch', marginTop: 4, borderRadius: 2 },
   underlineOn: { backgroundColor: '#B26BFF', boxShadow: '0 0 8px #B26BFF' },
   empty: { margin: 16, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: '#0D0A24' },
+  grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', paddingTop: 2 },
+  cell: { width: '33.33%', aspectRatio: 1, padding: 1 },
+  thumb: { width: '100%', height: '100%' },
+  viewer: { flex: 1, backgroundColor: 'rgba(5, 3, 26, 0.97)', justifyContent: 'center', padding: 20, gap: 16 },
+  close: { position: 'absolute', top: 48, left: 20 },
+  big: { width: '100%', aspectRatio: 1, borderRadius: 18 },
+  viewerText: { color: '#FFFFFF', fontSize: 14, textAlign: 'right' },
+  delete: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: '#FF6B81' },
+  deleteText: { color: '#FF6B81', fontSize: 15, fontWeight: '600' },
   emptyTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
