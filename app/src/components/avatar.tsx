@@ -1,6 +1,8 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 export default function Avatar() {
@@ -9,7 +11,8 @@ export default function Avatar() {
   useEffect(() => {
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
-      const { data } = await supabase.from('profiles').select('avatar_url').eq('id', auth.user?.id).maybeSingle();
+      if (!auth.user) return;
+      const { data } = await supabase.from('profiles').select('avatar_url').eq('id', auth.user.id).maybeSingle();
       setUrl(data?.avatar_url ?? '');
     })();
   }, []);
@@ -37,9 +40,19 @@ export default function Avatar() {
 
   return (
     <Pressable onPress={pick}>
-      {url
-        ? <Image source={{ uri: url }} style={{ width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: '#8B1CFF' }} />
-        : <Text style={{ fontSize: 48 }}>👑</Text>}
+      <LinearGradient colors={['#4FA3FF', '#8B1CFF', '#E04BFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
+        <View style={s.inner}>
+          {url
+            ? <Image source={{ uri: url }} style={s.image} onError={() => Alert.alert('خطأ', 'تعذر تحميل الصورة')} />
+            : <MaterialCommunityIcons name="crown" size={44} color="#F5B942" />}
+        </View>
+      </LinearGradient>
     </Pressable>
   );
 }
+
+const s = StyleSheet.create({
+  ring: { width: 96, height: 96, borderRadius: 48, padding: 3 },
+  inner: { flex: 1, borderRadius: 45, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  image: { width: 84, height: 84, borderRadius: 42 },
+});
