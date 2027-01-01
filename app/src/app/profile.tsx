@@ -62,7 +62,7 @@ export default function Profile() {
   const official = p.username === 'revo' || p.username === 'revo_official';
   const highlight = (label: string, uri: string) => (
     <Pressable key={label} style={s.center} onPress={soon}>
-      <Pic uri={uri} size={64} />
+      <Pic uri={uri} size={54} />
       <Text style={s.storyText}>{label}</Text>
     </Pressable>
   );
@@ -128,7 +128,7 @@ export default function Profile() {
         <View style={s.stories}>
           <Pressable style={s.center} onPress={soon}>
             <View style={s.newStory}>
-              <Ionicons name="add" size={28} color="#FFFFFF" />
+              <Ionicons name="add" size={24} color="#FFFFFF" />
             </View>
             <Text style={s.storyText}>أضف جديد</Text>
           </Pressable>
@@ -142,8 +142,8 @@ export default function Profile() {
           <View style={s.line} />
           {sections.map(([label, uri], i) => (
             <Pressable key={label} style={s.section} onPress={() => setSection(i)}>
-              <Pic uri={uri} size={30} color={i === section ? '#B26BFF' : '#A7A3C2'} />
-              <Text style={[s.muted, i === section && { color: '#FFFFFF' }]}>{label}</Text>
+              <Pic uri={uri} size={22} color={i === section ? '#B26BFF' : '#A7A3C2'} />
+              <Text style={[s.muted, s.sectionText, i === section && { color: '#FFFFFF' }]}>{label}</Text>
               <View style={[s.underline, i === section && s.underlineOn]} />
             </Pressable>
           ))}
@@ -178,10 +178,11 @@ const s = StyleSheet.create({
   buttonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
   input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right' },
   stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
-  newStory: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  storyText: { color: '#FFFFFF', fontSize: 11 },
+  newStory: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
+  storyText: { color: '#FFFFFF', fontSize: 10 },
   sections: { flexDirection: 'row-reverse' },
-  section: { flex: 1, alignItems: 'center', paddingTop: 10 },
+  section: { flex: 1, alignItems: 'center', paddingTop: 8 },
+  sectionText: { fontSize: 10 },
   line: { position: 'absolute', left: 0, right: 0, bottom: 1, height: 1, backgroundColor: '#3A3564' },
   underline: { height: 3, alignSelf: 'stretch', marginTop: 4, borderRadius: 2 },
   underlineOn: { backgroundColor: '#B26BFF', boxShadow: '0 0 8px #B26BFF' },
