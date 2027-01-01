@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
 import Header from '../components/header';
 import { confirmRemove, openNewPost, Post, toggleRepost, toggleSave, usePosts } from '../components/posts';
-import { go } from '../components/tabs-state';
+import { go, useTab } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
 
@@ -33,6 +33,7 @@ export default function Profile() {
   const [p, setP] = useState({ username: '', name: '', bio: '' });
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState(0);
+  const tab = useTab();
   const { posts, me, following, followers } = usePosts();
   const mine = posts.filter((post) => post.user_id === me);
   const [viewing, setViewing] = useState<Post | null>(null);
@@ -46,6 +47,7 @@ export default function Profile() {
   const shown = list.find((post) => post.id === viewing?.id);
 
   useEffect(() => {
+    if (editing) return;
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
@@ -53,7 +55,7 @@ export default function Profile() {
       if (error) Alert.alert('خطأ', error.message);
       if (data) setP({ username: data.username ?? '', name: data.name ?? '', bio: data.bio ?? '' });
     })();
-  }, []);
+  }, [tab]);
 
   async function save() {
     const { data: auth } = await supabase.auth.getUser();

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
+import { openChat } from './chats';
 import { closeUser, toggleFollow, usePosts } from './posts';
 
 type Info = {
@@ -69,9 +70,14 @@ function Page({ id }: { id: string }) {
         </View>
         {info.name ? <Text style={s.name}>{info.name}</Text> : null}
         {info.bio ? <Text style={s.bio}>{info.bio}</Text> : null}
-        <Pressable style={[s.follow, on && s.followed]} onPress={() => toggleFollow(id)}>
-          <Text style={s.followText}>{on ? 'إلغاء المتابعة' : 'متابعة'}</Text>
-        </Pressable>
+        <View style={s.buttons}>
+          <Pressable style={[s.follow, on && s.followed]} onPress={() => toggleFollow(id)}>
+            <Text style={s.followText}>{on ? 'إلغاء المتابعة' : 'متابعة'}</Text>
+          </Pressable>
+          <Pressable style={[s.follow, s.followed]} onPress={() => { closeUser(); openChat(id); }}>
+            <Text style={s.followText}>مراسلة</Text>
+          </Pressable>
+        </View>
         <View style={s.grid}>
           {info.posts.map((post) => (
             <Pressable key={post.id} style={s.cell} onPress={() => setPhoto(post)}>
@@ -111,7 +117,8 @@ const s = StyleSheet.create({
   muted: { color: '#A7A3C2', fontSize: 12 },
   name: { color: '#FFFFFF', fontWeight: '700', textAlign: 'right', paddingHorizontal: 16 },
   bio: { color: '#FFFFFF', fontSize: 13, textAlign: 'right', paddingHorizontal: 16 },
-  follow: { margin: 16, height: 44, borderRadius: 12, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
+  buttons: { flexDirection: 'row-reverse', gap: 10, margin: 16 },
+  follow: { flex: 1, height: 44, borderRadius: 12, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
   followed: { backgroundColor: '#0D0A24', borderWidth: 1, borderColor: '#35305C' },
   followText: { color: '#FFFFFF', fontWeight: '700' },
   grid: { flexDirection: 'row-reverse', flexWrap: 'wrap' },

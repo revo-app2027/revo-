@@ -1,6 +1,8 @@
 import { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import Chat from '../components/chat';
+import { clearChats, watchMessages } from '../components/chats';
 import Comments from '../components/comments';
 import Login from '../components/login';
 import NewPost from '../components/new-post';
@@ -23,11 +25,14 @@ export default function Layout() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, value) => {
-      if (event === 'SIGNED_OUT') { go('index'); clearPosts(); }
+      if (event === 'SIGNED_OUT') { go('index'); clearPosts(); clearChats(); }
       setSession(value);
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  const userId = session?.user.id;
+  useEffect(() => (userId ? watchMessages() : undefined), [userId]);
 
   // زر الرجوع بالأندرويد يرجع للرئيسية
   useEffect(() => {
@@ -53,6 +58,7 @@ export default function Layout() {
       <NewPost />
       <Comments />
       <UserView />
+      <Chat />
     </View>
   );
 }
