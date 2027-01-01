@@ -1,20 +1,23 @@
-import { Cairo_400Regular, Cairo_600SemiBold, Cairo_800ExtraBold, useFonts } from '@expo-google-fonts/cairo';
-import { Rye_400Regular } from '@expo-google-fonts/rye';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Alert, Image, ImageSourcePropType, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
+import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
 
-type Icon = keyof typeof Ionicons.glyphMap;
-type MIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 const glow = ['#4FA3FF', '#8B1CFF', '#E04BFF'] as const;
 const fields = [['username', 'اسم المستخدم'], ['name', 'الاسم'], ['bio', 'نبذة عنك']] as const;
+const sections = [['نشر', img.grid], ['ريلز', img.reels], ['إعادة نشر', img.repost], ['المحفوظات', img.save]] as const;
+const emptyText = ['لا توجد منشورات بعد', 'لا توجد ريلز بعد', 'لا يوجد إعادة نشر بعد', 'لا توجد محفوظات بعد'];
+const tabs = [['ملفك الشخصي', img.person], ['بحث', img.search], ['الرسائل', img.chat], ['ريلز', img.bReels], ['الرئيسية', img.home]] as const;
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
+const Pic = ({ uri, size, color }: { uri: string; size: number; color?: string }) => (
+  <Image source={{ uri } as ImageSourcePropType} style={{ width: size, height: size, tintColor: color }} />
+);
 const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 function Ring({ children, style, inner }: { children: ReactNode; style: StyleProp<ViewStyle>; inner: StyleProp<ViewStyle> }) {
@@ -26,9 +29,9 @@ function Ring({ children, style, inner }: { children: ReactNode; style: StylePro
 }
 
 export default function Profile() {
-  const [fontsReady] = useFonts({ Cairo_400Regular, Cairo_600SemiBold, Cairo_800ExtraBold, Rye_400Regular });
   const [p, setP] = useState({ username: '', name: '', bio: '' });
   const [editing, setEditing] = useState(false);
+  const [section, setSection] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -56,17 +59,10 @@ export default function Profile() {
     { text: 'تسجيل الخروج', style: 'destructive', onPress: () => supabase.auth.signOut() },
   ]);
 
-  if (!fontsReady) return <View style={s.screen} />;
-
   const official = p.username === 'revo' || p.username === 'revo_official';
-  const iconButton = (name: Icon, onPress: () => void) => (
-    <Pressable onPress={onPress} hitSlop={8}>
-      <Ionicons name={name} size={26} color="#FFFFFF" />
-    </Pressable>
-  );
-  const highlight = (label: string, child: ReactNode) => (
+  const highlight = (label: string, uri: string) => (
     <Pressable key={label} style={s.center} onPress={soon}>
-      <Ring style={s.story} inner={s.storyInner}>{child}</Ring>
+      <Pic uri={uri} size={64} />
       <Text style={s.storyText}>{label}</Text>
     </Pressable>
   );
@@ -76,17 +72,17 @@ export default function Profile() {
       <View style={s.topBar}>
         <View style={s.side}>
           <Pressable onPress={soon} style={s.plusBox} hitSlop={8}>
-            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Ionicons name="add" size={22} color="#FFFFFF" />
           </Pressable>
-          {iconButton('ellipsis-horizontal', soon)}
+          <Pressable onPress={settings} hitSlop={10}>
+            <Ionicons name="ellipsis-horizontal" size={30} color="#FFFFFF" />
+          </Pressable>
         </View>
-        <View style={s.center}>
-          <MaterialCommunityIcons name="crown" size={28} color="#F5B942" style={{ marginBottom: -8 }} />
-          <Text style={s.logo}>REVO</Text>
-        </View>
+        <Image source={{ uri: img.logo }} style={s.logo} resizeMode="contain" />
         <View style={[s.side, { justifyContent: 'flex-end' }]}>
-          {iconButton('settings-outline', settings)}
-          {iconButton('chevron-forward', goHome)}
+          <Pressable onPress={goHome} hitSlop={10}>
+            <Ionicons name="chevron-forward" size={30} color="#FFFFFF" />
+          </Pressable>
         </View>
       </View>
 
@@ -110,7 +106,7 @@ export default function Profile() {
           </View>
         </View>
 
-        <Text style={s.bio}>{p.bio || (official ? 'التطبيق الرسمي لـ REVO • تواصل، شارك، استكشف ✨' : 'تواصل، شارك، استكشف ✨')}</Text>
+        <Text style={s.bio} numberOfLines={2}>{p.bio || (official ? 'التطبيق الرسمي لـ REVO • تواصل، شارك، استكشف ✨' : 'تواصل، شارك، استكشف ✨')}</Text>
 
         <View style={s.buttons}>
           <Pressable style={{ flex: 1 }} onPress={editing ? save : () => setEditing(true)}>
@@ -123,9 +119,6 @@ export default function Profile() {
               <Text style={s.buttonText} numberOfLines={1} adjustsFontSizeToFit>مشاركة الملف</Text>
             </Ring>
           </Pressable>
-          <Pressable style={s.addButton} onPress={soon}>
-            <Ionicons name="add" size={24} color="#FFFFFF" />
-          </Pressable>
         </View>
 
         {editing && fields.map(([key, label]) => (
@@ -135,42 +128,42 @@ export default function Profile() {
 
         <View style={s.stories}>
           <Pressable style={s.center} onPress={soon}>
-            <View style={[s.story, s.newStory]}>
+            <View style={s.newStory}>
               <Ionicons name="add" size={28} color="#FFFFFF" />
             </View>
             <Text style={s.storyText}>أضف جديد</Text>
           </Pressable>
-          {highlight('مميز', <MaterialCommunityIcons name="crown-outline" size={30} color="#B26BFF" />)}
-          {highlight('أصدقاء', <Ionicons name="moon" size={26} color="#8FA8FF" />)}
-          {highlight('متابعة', <Ionicons name="heart-outline" size={30} color="#E04BFF" />)}
-          {highlight('REVO', <Text style={s.storyLogo}>R</Text>)}
+          {highlight('مميز', img.hCrown)}
+          {highlight('أصدقاء', img.hPalm)}
+          {highlight('متابعة', img.hHeart)}
+          {highlight('REVO', img.hRevo)}
         </View>
 
         <View style={s.sections}>
-          {([['نشر', 'grid'], ['ريلز', 'play-box-outline'], ['إعادة نشر', 'repeat'], ['المحفوظات', 'bookmark-outline']] as [string, MIcon][])
-            .map(([label, icon], i) => (
-              <Pressable key={label} style={[s.section, i === 0 && s.sectionActive]} onPress={i === 0 ? undefined : soon}>
-                <MaterialCommunityIcons name={icon} size={28} color={i === 0 ? '#B26BFF' : '#A7A3C2'} />
-                <Text style={[s.muted, i === 0 && { color: '#FFFFFF' }]}>{label}</Text>
-              </Pressable>
-            ))}
+          <View style={s.line} />
+          {sections.map(([label, uri], i) => (
+            <Pressable key={label} style={s.section} onPress={() => setSection(i)}>
+              <Pic uri={uri} size={30} color={i === section ? '#B26BFF' : '#A7A3C2'} />
+              <Text style={[s.muted, i === section && { color: '#FFFFFF' }]}>{label}</Text>
+              <View style={[s.underline, i === section && s.underlineOn]} />
+            </Pressable>
+          ))}
         </View>
 
         <Pressable style={s.empty} onPress={soon}>
-          <MaterialCommunityIcons name="camera-plus-outline" size={46} color="#B26BFF" />
-          <Text style={s.emptyTitle}>لا توجد منشورات بعد</Text>
-          <Text style={s.muted}>انقر على + لنشر أول صورة أو فيديو</Text>
+          <Pic uri={img.camera} size={52} color="#B26BFF" />
+          <Text style={s.emptyTitle}>{emptyText[section]}</Text>
+          {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة أو فيديو</Text>}
         </Pressable>
       </ScrollView>
 
       <Ring style={s.tabRing} inner={s.tabBar}>
-        {([['ملفك الشخصي', 'account'], ['بحث', 'magnify'], ['الرسائل', 'message-processing-outline'], ['ريلز', 'play-box-outline'], ['الرئيسية', 'home-outline']] as [string, MIcon][])
-          .map(([label, icon], i) => (
-            <Pressable key={label} style={s.center} hitSlop={10} onPress={i === 0 ? undefined : i === 4 ? goHome : soon}>
-              <MaterialCommunityIcons name={icon} size={26} color={i === 0 ? '#B26BFF' : '#FFFFFF'} />
-              <Text style={[s.tabText, i === 0 && s.active]}>{label}</Text>
-            </Pressable>
-          ))}
+        {tabs.map(([label, uri], i) => (
+          <Pressable key={label} style={s.center} hitSlop={10} onPress={i === 0 ? undefined : i === 4 ? goHome : soon}>
+            <Pic uri={uri} size={30} color={i === 0 ? '#B26BFF' : '#FFFFFF'} />
+            <Text style={[s.tabText, i === 0 && s.active]}>{label}</Text>
+          </Pressable>
+        ))}
       </Ring>
     </SafeAreaView>
   );
@@ -179,38 +172,36 @@ export default function Profile() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#05031A' },
   center: { alignItems: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6, borderBottomWidth: 1, borderColor: '#1C1838' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
   side: { flexDirection: 'row', alignItems: 'center', gap: 16, width: 90 },
   plusBox: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 8, padding: 2 },
-  logo: { color: '#C79BFF', fontSize: 30, fontFamily: 'Rye_400Regular', textShadowColor: '#8B1CFF', textShadowRadius: 14 },
+  logo: { width: 128, height: 40 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 14 },
   info: { flex: 1, alignItems: 'flex-end' },
   nameRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
-  name: { color: '#FFFFFF', fontSize: 19, fontFamily: 'Cairo_800ExtraBold' },
-  handle: { color: '#A7A3C2', fontSize: 13, fontFamily: 'Cairo_400Regular' },
+  name: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
+  handle: { color: '#A7A3C2', fontSize: 13 },
   counts: { flexDirection: 'row-reverse', gap: 22 },
-  count: { color: '#FFFFFF', fontSize: 17, fontFamily: 'Cairo_800ExtraBold' },
-  muted: { color: '#A7A3C2', fontSize: 12, fontFamily: 'Cairo_400Regular' },
-  bio: { color: '#FFFFFF', fontSize: 12, textAlign: 'right', paddingHorizontal: 16, paddingVertical: 10, fontFamily: 'Cairo_400Regular' },
+  count: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  muted: { color: '#A7A3C2', fontSize: 12 },
+  bio: { color: '#FFFFFF', fontSize: 12.5, textAlign: 'right', paddingHorizontal: 16, paddingVertical: 10 },
   buttons: { flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 16 },
-  border: { borderRadius: 12, padding: 1.5 },
-  button: { height: 40, borderRadius: 11, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFFFFF', fontSize: 12, fontFamily: 'Cairo_600SemiBold' },
-  addButton: { width: 43, height: 43, borderRadius: 12, borderWidth: 1.5, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right', fontFamily: 'Cairo_400Regular' },
+  border: { borderRadius: 13, padding: 1.5, boxShadow: '0 0 10px #8B1CFF77' },
+  button: { height: 46, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
+  buttonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right' },
   stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
-  story: { width: 62, height: 62, borderRadius: 31, padding: 2 },
-  storyInner: { flex: 1, borderRadius: 29, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  newStory: { borderWidth: 2, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  storyLogo: { color: '#C79BFF', fontSize: 28, fontFamily: 'Rye_400Regular' },
-  storyText: { color: '#FFFFFF', fontSize: 11, fontFamily: 'Cairo_400Regular' },
+  newStory: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
+  storyText: { color: '#FFFFFF', fontSize: 11 },
   sections: { flexDirection: 'row-reverse' },
-  section: { flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, borderBottomWidth: 2, borderColor: '#1C1838' },
-  sectionActive: { borderColor: '#B26BFF' },
+  section: { flex: 1, alignItems: 'center', paddingTop: 10 },
+  line: { position: 'absolute', left: 0, right: 0, bottom: 1, height: 1, backgroundColor: '#3A3564' },
+  underline: { height: 3, alignSelf: 'stretch', marginTop: 4, borderRadius: 2 },
+  underlineOn: { backgroundColor: '#B26BFF', boxShadow: '0 0 8px #B26BFF' },
   empty: { margin: 16, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: '#0D0A24' },
-  emptyTitle: { color: '#FFFFFF', fontSize: 16, fontFamily: 'Cairo_800ExtraBold' },
-  tabRing: { marginHorizontal: 10, marginBottom: 8, borderRadius: 30, padding: 1.5 },
-  tabBar: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8, borderRadius: 29, backgroundColor: '#0D0A24' },
-  tabText: { color: '#FFFFFF', fontSize: 11, fontFamily: 'Cairo_400Regular' },
-  active: { color: '#B26BFF', fontFamily: 'Cairo_800ExtraBold' },
+  emptyTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  tabRing: { marginHorizontal: 10, marginBottom: 8, borderRadius: 32, padding: 2, boxShadow: '0 0 14px #8B1CFFAA' },
+  tabBar: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 9, borderRadius: 30, backgroundColor: '#0D0A24' },
+  tabText: { color: '#FFFFFF', fontSize: 10, marginTop: 2 },
+  active: { color: '#B26BFF', fontWeight: '800' },
 });
