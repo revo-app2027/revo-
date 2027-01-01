@@ -1,9 +1,11 @@
-import { supabase } from '../lib/supabase';
+import Header from '../components/header';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const C = { bg: '#05031A', card: '#0D0A24', purple: '#8B1CFF', blue: '#2F6BFF', text: '#FFFFFF', muted: '#A7A3C2' };
+
+const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
 
 const stories = [
   ['قصتك', '➕'], ['مميز', '👑'], ['أصدقاء', '🌴'], ['متابعة', '💜'], ['REVO', '🦁'],
@@ -12,16 +14,20 @@ const stories = [
       export default function Home() {
         return (
             <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
-                  <View style={s.row}>
-                          <Text style={s.logo}>👑 REVO</Text>
-                                  <View style={s.icons}>
-                                            <Ionicons name="add-circle-outline" size={28} color={C.text} />
-                                                      <Ionicons name="heart-outline" size={28} color={C.text} />
-                                                                <Ionicons name="log-out-outline" onPress={() => supabase.auth.signOut()} size={26} color={C.text} />
-                                                                        </View>
-                                                                              </View>
+                  <Header
+        left={
+          <Pressable onPress={soon} hitSlop={10} accessibilityLabel="notifications">
+            <Ionicons name="heart-outline" size={30} color={C.text} />
+          </Pressable>
+        }
+        right={
+          <Pressable onPress={soon} hitSlop={10} style={s.plus} accessibilityLabel="add">
+            <Ionicons name="add" size={22} color={C.text} />
+          </Pressable>
+        }
+      />
 
-                                                                                    <ScrollView>
+      <ScrollView>
                                                                                             <View style={s.stories}>
                                                                                                       {stories.map(([name, icon]) => (
                                                                                                                   <View key={name} style={s.center}>
@@ -56,7 +62,7 @@ const stories = [
                                                                                                                                                                                                                                                                                                                                                                                                                                                     screen: { flex: 1, backgroundColor: C.bg },
                                                                                                                                                                                                                                                                                                                                                                                                                                                       row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12 },
                                                                                                                                                                                                                                                                                                                                                                                                                                                         icons: { flexDirection: 'row', gap: 18 },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                          logo: { color: C.purple, fontSize: 30, fontWeight: '900', fontStyle: 'italic' },
+  plus: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 8, padding: 2 },
                                                                                                                                                                                                                                                                                                                                                                                                                                                             stories: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 10 },
                                                                                                                                                                                                                                                                                                                                                                                                                                                               center: { alignItems: 'center', gap: 4 },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ring: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, borderColor: C.purple, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },

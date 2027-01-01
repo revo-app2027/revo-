@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Image, ImageSourcePropType, Pressable, ScrollView, Share, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
+import Header from '../components/header';
 import { go } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -68,22 +69,21 @@ export default function Profile() {
 
   return (
     <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
-      <View style={s.topBar}>
-        <View style={s.side}>
+      <Header
+        left={<>
           <Pressable onPress={soon} style={s.plusBox} hitSlop={8}>
             <Ionicons name="add" size={22} color="#FFFFFF" />
           </Pressable>
           <Pressable onPress={settings} hitSlop={10}>
             <Ionicons name="ellipsis-horizontal" size={30} color="#FFFFFF" />
           </Pressable>
-        </View>
-        <Image source={{ uri: img.logo }} style={s.logo} resizeMode="contain" />
-        <View style={[s.side, { justifyContent: 'flex-end' }]}>
+        </>}
+        right={
           <Pressable onPress={goHome} hitSlop={10}>
             <Ionicons name="chevron-forward" size={30} color="#FFFFFF" />
           </Pressable>
-        </View>
-      </View>
+        }
+      />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
         <View style={s.header}>
@@ -162,10 +162,7 @@ export default function Profile() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#05031A' },
   center: { alignItems: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
-  side: { flexDirection: 'row', alignItems: 'center', gap: 16, width: 90 },
   plusBox: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 8, padding: 2 },
-  logo: { width: 128, height: 40 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 14 },
   info: { flex: 1, alignItems: 'flex-end' },
   nameRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
