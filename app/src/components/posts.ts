@@ -10,11 +10,13 @@ export type Post = {
   profiles: { username: string | null; avatar_url: string | null } | null;
   likes: { user_id: string }[];
   comments: { count: number }[];
+  saves: { user_id: string }[];
+  reposts: { user_id: string }[];
 };
 
-type State = { posts: Post[]; me: string; loading: boolean; composing: boolean; commenting: string };
+type State = { posts: Post[]; me: string; loading: boolean; composing: boolean; commenting: string; following: string[]; followers: number; visiting: string };
 
-let state: State = { posts: [], me: '', loading: false, composing: false, commenting: '' };
+let state: State = { posts: [], me: '', loading: false, composing: false, commenting: '', following: [], followers: 0, visiting: '' };
 const listeners = new Set<() => void>();
 
 function set(change: Partial<State>) {
@@ -32,9 +34,11 @@ export function usePosts() {
 
 export const openNewPost = () => set({ composing: true });
 export const closeNewPost = () => set({ composing: false });
-export const clearPosts = () => set({ posts: [], me: '', loading: false, composing: false, commenting: '' });
+export const clearPosts = () => set({ posts: [], me: '', loading: false, composing: false, commenting: '', following: [], followers: 0, visiting: '' });
 export const openComments = (id: string) => set({ commenting: id });
 export const closeComments = () => set({ commenting: '' });
+export const openUser = (id: string) => set({ visiting: id });
+export const closeUser = () => set({ visiting: '' });
 
 function update(id: string, change: (post: Post) => Post) {
   set({ posts: state.posts.map((p) => (p.id === id ? change(p) : p)) });
@@ -44,37 +48,80 @@ export const setCommentCount = (id: string, count: number) => update(id, (p) => 
 
 const busy = new Set<string>();
 
-export async function toggleLike(post: Post) {
+// لايك، حفظ، وإعادة نشر بيشتغلوا بنفس الطريقة
+async function toggle(table: 'likes' | 'saves' | 'reposts', post: Post) {
   const me = state.me;
-  if (!me || busy.has(post.id)) return;
-  busy.add(post.id);
-  const liked = post.likes.some((l) => l.user_id === me);
-  const apply = (on: boolean) => update(post.id, (p) => ({
+  const key = table + post.id;
+  if (!me || busy.has(key)) return;
+  busy.add(key);
+  const on = post[table].some((row) => row.user_id === me);
+  const apply = (value: boolean) => update(post.id, (p) => ({
     ...p,
-    likes: [...p.likes.filter((l) => l.user_id !== me), ...(on ? [{ user_id: me }] : [])],
+    [table]: [...p[table].filter((row) => row.user_id !== me), ...(value ? [{ user_id: me }] : [])],
   }));
-  apply(!liked); // يتغير فوراً قبل رد السيرفر
+  apply(!on); // يتغير فوراً قبل رد السيرفر
   try {
     const profile = await supabase.from('profiles').upsert({ id: me });
     if (profile.error) throw profile.error;
-    const { error } = liked
-      ? await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', me)
-      : await supabase.from('likes').insert({ post_id: post.id });
+    const { error } = on
+      ? await supabase.from(table).delete().eq('post_id', post.id).eq('user_id', me)
+      : await supabase.from(table).insert({ post_id: post.id });
     if (error) throw error;
   } catch (e: any) {
-    apply(liked);
+    apply(on);
     Alert.alert('خطأ', e.message);
   } finally {
-    busy.delete(post.id);
+    busy.delete(key);
+  }
+}
+
+export const toggleLike = (post: Post) => toggle('likes', post);
+export const toggleSave = (post: Post) => toggle('saves', post);
+export const toggleRepost = (post: Post) => toggle('reposts', post);
+
+export async function loadFollows() {
+  const { data: auth } = await supabase.auth.getSession();
+  const me = auth.session?.user.id;
+  if (!me) return;
+  const [mine, fans] = await Promise.all([
+    supabase.from('follows').select('following_id').eq('follower_id', me),
+    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', me),
+  ]);
+  if (mine.data) set({ following: mine.data.map((row) => row.following_id as string) });
+  if (!fans.error) set({ followers: fans.count ?? 0 });
+}
+
+export async function toggleFollow(id: string) {
+  const { data: auth } = await supabase.auth.getSession();
+  const me = auth.session?.user.id;
+  const key = 'follow' + id;
+  if (!me || me === id || busy.has(key)) return;
+  busy.add(key);
+  const on = state.following.includes(id);
+  const apply = (value: boolean) => set({ following: [...state.following.filter((x) => x !== id), ...(value ? [id] : [])] });
+  apply(!on);
+  try {
+    const profile = await supabase.from('profiles').upsert({ id: me });
+    if (profile.error) throw profile.error;
+    const { error } = on
+      ? await supabase.from('follows').delete().eq('follower_id', me).eq('following_id', id)
+      : await supabase.from('follows').insert({ following_id: id });
+    if (error) throw error;
+  } catch (e: any) {
+    apply(on);
+    Alert.alert('خطأ', e.message);
+  } finally {
+    busy.delete(key);
   }
 }
 
 export async function loadPosts() {
   set({ loading: true });
+  loadFollows();
   const { data: auth } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('posts')
-    .select('id, user_id, image_url, caption, profiles!posts_user_id_fkey(username, avatar_url), likes(user_id), comments(count)')
-    .order('created_at', { ascending: false }).limit(60);
+    .select('id, user_id, image_url, caption, profiles!posts_user_id_fkey(username, avatar_url), likes(user_id), comments(count), saves(user_id), reposts(user_id)')
+    .order('created_at', { ascending: false }).limit(100);
   set({ loading: false, me: auth.session?.user.id ?? '', ...(data ? { posts: data as unknown as Post[] } : {}) });
   if (error) Alert.alert('خطأ', error.message);
 }

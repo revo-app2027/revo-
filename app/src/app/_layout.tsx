@@ -6,6 +6,7 @@ import Login from '../components/login';
 import NewPost from '../components/new-post';
 import { clearPosts } from '../components/posts';
 import TabBar from '../components/tab-bar';
+import UserView from '../components/user-view';
 import { go, useTab } from '../components/tabs-state';
 import { supabase } from '../lib/supabase';
 import Home from './index';
@@ -51,6 +52,7 @@ export default function Layout() {
       <TabBar />
       <NewPost />
       <Comments />
+      <UserView />
     </View>
   );
 }

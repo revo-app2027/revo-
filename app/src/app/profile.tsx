@@ -5,7 +5,7 @@ import { Alert, Image, ImageSourcePropType, Modal, Pressable, ScrollView, Share,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
 import Header from '../components/header';
-import { confirmRemove, openNewPost, Post, usePosts } from '../components/posts';
+import { confirmRemove, openNewPost, Post, toggleRepost, toggleSave, usePosts } from '../components/posts';
 import { go } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -33,10 +33,17 @@ export default function Profile() {
   const [p, setP] = useState({ username: '', name: '', bio: '' });
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState(0);
-  const { posts, me } = usePosts();
+  const { posts, me, following, followers } = usePosts();
   const mine = posts.filter((post) => post.user_id === me);
   const [viewing, setViewing] = useState<Post | null>(null);
-  const shown = mine.find((post) => post.id === viewing?.id);
+  const lists = [
+    mine,
+    [],
+    posts.filter((post) => post.reposts.some((row) => row.user_id === me)),
+    posts.filter((post) => post.saves.some((row) => row.user_id === me)),
+  ];
+  const list = lists[section];
+  const shown = list.find((post) => post.id === viewing?.id);
 
   useEffect(() => {
     (async () => {
@@ -102,7 +109,7 @@ export default function Profile() {
             <View style={s.counts}>
               {['منشورات', 'متابِعون', 'يتابع'].map((label, i) => (
                 <View key={label} style={s.center}>
-                  <Text style={s.count}>{i === 0 ? mine.length : 0}</Text>
+                  <Text style={s.count}>{[mine.length, followers, following.length][i]}</Text>
                   <Text style={s.muted}>{label}</Text>
                 </View>
               ))}
@@ -154,9 +161,9 @@ export default function Profile() {
           ))}
         </View>
 
-        {section === 0 && mine.length > 0 ? (
+        {list.length > 0 ? (
           <View style={s.grid}>
-            {mine.map((post) => (
+            {list.map((post) => (
               <Pressable key={post.id} style={s.cell} onPress={() => setViewing(post)}>
                 <Image source={{ uri: post.image_url }} style={s.thumb} />
               </Pressable>
@@ -179,9 +186,9 @@ export default function Profile() {
             </Pressable>
             <Image source={{ uri: shown.image_url }} style={s.big} />
             {shown.caption ? <Text style={s.viewerText}>{shown.caption}</Text> : null}
-            <Pressable style={s.delete} onPress={() => confirmRemove(shown)}>
+            <Pressable style={s.delete} onPress={() => (section === 2 ? toggleRepost(shown) : section === 3 ? toggleSave(shown) : confirmRemove(shown))}>
               <Ionicons name="trash-outline" size={20} color="#FF6B81" />
-              <Text style={s.deleteText}>حذف المنشور</Text>
+              <Text style={s.deleteText}>{section === 2 ? 'إلغاء إعادة النشر' : section === 3 ? 'إزالة من المحفوظات' : 'حذف المنشور'}</Text>
             </Pressable>
           </View>
         )}
