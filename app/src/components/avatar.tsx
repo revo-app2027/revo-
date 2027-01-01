@@ -18,14 +18,14 @@ export default function Avatar() {
   }, []);
 
   async function pick() {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true });
     if (result.canceled) return;
     try {
       const image = result.assets[0];
       const { data: auth } = await supabase.auth.getUser();
       const id = auth.user!.id;
       const path = `${id}/${Date.now()}.jpg`;
-      const file = await fetch(image.uri).then((r) => r.arrayBuffer());
+      const file = Uint8Array.from(atob(image.base64!), (c) => c.charCodeAt(0));
       const bucket = supabase.storage.from('avatars');
       const up = await bucket.upload(path, file, { contentType: image.mimeType ?? 'image/jpeg' });
       if (up.error) throw up.error;
