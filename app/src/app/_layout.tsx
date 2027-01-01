@@ -5,6 +5,8 @@ import Chat from '../components/chat';
 import { clearChats, watchMessages } from '../components/chats';
 import Comments from '../components/comments';
 import Login from '../components/login';
+import { clearStories } from '../components/stories';
+import StoryViewer from '../components/story-viewer';
 import NewPost from '../components/new-post';
 import { clearPosts } from '../components/posts';
 import TabBar from '../components/tab-bar';
@@ -25,7 +27,7 @@ export default function Layout() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, value) => {
-      if (event === 'SIGNED_OUT') { go('index'); clearPosts(); clearChats(); }
+      if (event === 'SIGNED_OUT') { go('index'); clearPosts(); clearChats(); clearStories(); }
       setSession(value);
     });
     return () => data.subscription.unsubscribe();
@@ -59,6 +61,7 @@ export default function Layout() {
       <Comments />
       <UserView />
       <Chat />
+      <StoryViewer />
     </View>
   );
 }

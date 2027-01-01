@@ -4,15 +4,13 @@ import { Alert, Animated, Image, Pressable, RefreshControl, ScrollView, StyleShe
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { bigHeart } from '../components/big-heart';
 import Header from '../components/header';
+import StoryRow from '../components/story-row';
 import { img } from '../components/icons';
 import { confirmRemove, loadPosts, openComments, openNewPost, openUser, Post, toggleLike, toggleRepost, toggleSave, usePosts } from '../components/posts';
 
 const C = { bg: '#05031A', card: '#0D0A24', purple: '#8B1CFF', text: '#FFFFFF', muted: '#A7A3C2' };
 
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
-
-// من اليسار إلى اليمين
-const stories = [['مميز', img.hCrown], ['أصدقاء', img.hPalm], ['متابعة', img.hHeart], ['REVO', img.hRevo]] as const;
 
 function Card({ post, me }: { post: Post; me: string }) {
   const name = post.profiles?.username || 'مستخدم REVO';
@@ -113,18 +111,7 @@ export default function Home() {
         }
       />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={loadPosts} tintColor={C.purple} colors={[C.purple]} progressBackgroundColor={C.card} />}>
-        <View style={s.stories}>
-          <Pressable style={s.center} onPress={soon}>
-            <View style={s.newStory}><Ionicons name="add" size={24} color={C.text} /></View>
-            <Text style={s.small}>قصتك</Text>
-          </Pressable>
-          {stories.map(([name, uri]) => (
-            <Pressable key={name} style={s.center} onPress={soon}>
-              <Image source={{ uri }} style={s.story} />
-              <Text style={s.small}>{name}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <StoryRow />
         {posts.map((post) => <Card key={post.id} post={post} me={me} />)}
         {posts.length === 0 && !loading && (
           <Pressable style={s.empty} onPress={openNewPost}>
@@ -141,10 +128,6 @@ export default function Home() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   plus: { borderWidth: 2, borderColor: C.text, borderRadius: 8, padding: 2 },
-  stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 10 },
-  center: { alignItems: 'center', gap: 4 },
-  story: { width: 58, height: 58 },
-  newStory: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: '#35305C', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   small: { color: C.text, fontSize: 11 },
   card: { marginBottom: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12 },
