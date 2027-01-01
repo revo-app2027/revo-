@@ -115,12 +115,12 @@ export default function Profile() {
         <View style={s.buttons}>
           <Pressable style={{ flex: 1 }} onPress={editing ? save : () => setEditing(true)}>
             <Ring style={s.border} inner={s.button}>
-              <Text style={s.buttonText}>{editing ? 'حفظ' : 'تعديل الملف الشخصي'}</Text>
+              <Text style={s.buttonText} numberOfLines={1} adjustsFontSizeToFit>{editing ? 'حفظ' : 'تعديل الملف الشخصي'}</Text>
             </Ring>
           </Pressable>
           <Pressable style={{ flex: 1 }} onPress={() => Share.share({ message: 'تابعني على REVO: @' + p.username })}>
             <Ring style={s.border} inner={s.button}>
-              <Text style={s.buttonText}>مشاركة الملف</Text>
+              <Text style={s.buttonText} numberOfLines={1} adjustsFontSizeToFit>مشاركة الملف</Text>
             </Ring>
           </Pressable>
           <Pressable style={s.addButton} onPress={soon}>
@@ -191,11 +191,11 @@ const s = StyleSheet.create({
   counts: { flexDirection: 'row-reverse', gap: 22 },
   count: { color: '#FFFFFF', fontSize: 17, fontFamily: 'Cairo_800ExtraBold' },
   muted: { color: '#A7A3C2', fontSize: 12, fontFamily: 'Cairo_400Regular' },
-  bio: { color: '#FFFFFF', fontSize: 14, textAlign: 'right', paddingHorizontal: 16, paddingVertical: 10, fontFamily: 'Cairo_400Regular' },
+  bio: { color: '#FFFFFF', fontSize: 12, textAlign: 'right', paddingHorizontal: 16, paddingVertical: 10, fontFamily: 'Cairo_400Regular' },
   buttons: { flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 16 },
   border: { borderRadius: 12, padding: 1.5 },
   button: { height: 40, borderRadius: 11, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFFFFF', fontSize: 13, fontFamily: 'Cairo_600SemiBold' },
+  buttonText: { color: '#FFFFFF', fontSize: 12, fontFamily: 'Cairo_600SemiBold' },
   addButton: { width: 43, height: 43, borderRadius: 12, borderWidth: 1.5, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
   input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right', fontFamily: 'Cairo_400Regular' },
   stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
