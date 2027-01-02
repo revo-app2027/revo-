@@ -5,6 +5,7 @@ import { VideoThumbnail } from 'expo-video';
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { Overlay } from './overlays';
 
 export type Reel = {
   id: string;
@@ -18,10 +19,14 @@ export type Reel = {
   speed: number;
   muted: boolean;
   profiles: { username: string | null; avatar_url: string | null } | null;
+  overlays: Overlay[];
   reel_likes: { user_id: string }[];
+  reel_saves: { user_id: string }[];
+  reel_reposts: { user_id: string }[];
+  reel_comments: { count: number }[];
 };
 export type Draft = { uri: string; duration: number; mime: string };
-export type Edit = { start: number; end: number; speed: number; muted: boolean };
+export type Edit = { start: number; end: number; speed: number; muted: boolean; overlays: Overlay[] };
 
 type State = { reels: Reel[]; me: string; loading: boolean; draft: Draft | null; focus: string };
 const empty: State = { reels: [], me: '', loading: false, draft: null, focus: '' };
@@ -69,7 +74,7 @@ export async function loadReels() {
   set({ loading: true });
   const { data: auth } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('reels')
-    .select('id, user_id, video_url, cover_url, caption, duration, trim_start, trim_end, speed, muted, profiles!reels_user_id_fkey(username, avatar_url), reel_likes(user_id)')
+    .select('id, user_id, video_url, cover_url, caption, duration, trim_start, trim_end, speed, muted, overlays, profiles!reels_user_id_fkey(username, avatar_url), reel_likes(user_id), reel_saves(user_id), reel_reposts(user_id), reel_comments(count)')
     .order('created_at', { ascending: false }).limit(50);
   set({ loading: false, me: auth.session?.user.id ?? '', ...(data ? { reels: data as unknown as Reel[] } : {}) });
   if (error) Alert.alert('خطأ', error.message);
@@ -110,7 +115,7 @@ export async function publishReel(draft: Draft, edit: Edit, duration: number, ca
     video_url: bucket.getPublicUrl(path).data.publicUrl,
     cover_url: cover,
     caption: caption.trim() || null,
-    duration, trim_start: edit.start, trim_end: edit.end, speed: edit.speed, muted: edit.muted,
+    duration, trim_start: edit.start, trim_end: edit.end, speed: edit.speed, muted: edit.muted, overlays: edit.overlays,
   });
   if (error) {
     await bucket.remove(uploaded);
@@ -119,16 +124,21 @@ export async function publishReel(draft: Draft, edit: Edit, duration: number, ca
   await loadReels();
 }
 
+export const setReelComments = (id: string, count: number) =>
+  set({ reels: state.reels.map((r) => (r.id === id ? { ...r, reel_comments: [{ count }] } : r)) });
+
 const busy = new Set<string>();
 
-export async function toggleReelLike(reel: Reel) {
+// لايك، حفظ، وإعادة نشر بيشتغلوا بنفس الطريقة
+async function toggle(table: 'reel_likes' | 'reel_saves' | 'reel_reposts', reel: Reel) {
   const me = state.me;
-  if (!me || busy.has(reel.id)) return;
-  busy.add(reel.id);
-  const on = reel.reel_likes.some((row) => row.user_id === me);
+  const key = table + reel.id;
+  if (!me || busy.has(key)) return;
+  busy.add(key);
+  const on = reel[table].some((row) => row.user_id === me);
   const apply = (value: boolean) => set({
     reels: state.reels.map((r) => (r.id === reel.id
-      ? { ...r, reel_likes: [...r.reel_likes.filter((row) => row.user_id !== me), ...(value ? [{ user_id: me }] : [])] }
+      ? { ...r, [table]: [...r[table].filter((row) => row.user_id !== me), ...(value ? [{ user_id: me }] : [])] }
       : r)),
   });
   apply(!on);
@@ -136,16 +146,20 @@ export async function toggleReelLike(reel: Reel) {
     const profile = await supabase.from('profiles').upsert({ id: me });
     if (profile.error) throw profile.error;
     const { error } = on
-      ? await supabase.from('reel_likes').delete().eq('reel_id', reel.id).eq('user_id', me)
-      : await supabase.from('reel_likes').insert({ reel_id: reel.id });
+      ? await supabase.from(table).delete().eq('reel_id', reel.id).eq('user_id', me)
+      : await supabase.from(table).insert({ reel_id: reel.id });
     if (error) throw error;
   } catch (e: any) {
     apply(on);
     Alert.alert('خطأ', e.message);
   } finally {
-    busy.delete(reel.id);
+    busy.delete(key);
   }
 }
+
+export const toggleReelLike = (reel: Reel) => toggle('reel_likes', reel);
+export const toggleReelSave = (reel: Reel) => toggle('reel_saves', reel);
+export const toggleReelRepost = (reel: Reel) => toggle('reel_reposts', reel);
 
 async function remove(reel: Reel) {
   const { error } = await supabase.from('reels').delete().eq('id', reel.id);

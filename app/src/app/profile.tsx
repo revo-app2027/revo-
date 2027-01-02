@@ -39,7 +39,9 @@ export default function Profile() {
   const { posts, me, following, followers } = usePosts();
   const mine = posts.filter((post) => post.user_id === me);
   const { reels } = useReels();
-  const myReels = reels.filter((reel) => reel.user_id === me);
+  const shownReels = reels.filter((reel) => (section === 1 ? reel.user_id === me
+    : section === 2 ? reel.reel_reposts.some((row) => row.user_id === me)
+    : section === 3 && reel.reel_saves.some((row) => row.user_id === me)));
   const [viewing, setViewing] = useState<Post | null>(null);
   const lists = [
     mine,
@@ -50,7 +52,7 @@ export default function Profile() {
   const list = lists[section];
   const shown = list.find((post) => post.id === viewing?.id);
 
-  useEffect(() => { if (tab === 'profile' && section === 1) loadReels(); }, [tab, section]);
+  useEffect(() => { if (tab === 'profile' && section > 0) loadReels(); }, [tab, section]);
   const openReel = (id: string) => { focusReel(id); go('reels'); };
 
   useEffect(() => {
@@ -170,20 +172,17 @@ export default function Profile() {
           ))}
         </View>
 
-        {section === 1 && myReels.length > 0 ? (
-          <View style={s.grid}>
-            {myReels.map((reel) => (
-              <Pressable key={reel.id} style={[s.cell, { aspectRatio: 9 / 16 }]} onPress={() => openReel(reel.id)}>
-                <Image source={{ uri: reel.cover_url ?? undefined }} style={[s.thumb, { backgroundColor: '#0D1421' }]} />
-                <Ionicons name="play" size={18} color="#FFFFFF" style={{ position: 'absolute', bottom: 6, left: 6 }} />
-              </Pressable>
-            ))}
-          </View>
-        ) : list.length > 0 ? (
+        {list.length + shownReels.length > 0 ? (
           <View style={s.grid}>
             {list.map((post) => (
               <Pressable key={post.id} style={s.cell} onPress={() => setViewing(post)}>
                 <Image source={{ uri: post.image_url }} style={s.thumb} />
+              </Pressable>
+            ))}
+            {shownReels.map((reel) => (
+              <Pressable key={reel.id} style={s.cell} onPress={() => openReel(reel.id)}>
+                <Image source={{ uri: reel.cover_url ?? undefined }} style={[s.thumb, { backgroundColor: '#0D1421' }]} />
+                <Ionicons name="play" size={18} color="#FFFFFF" style={{ position: 'absolute', bottom: 6, left: 6 }} />
               </Pressable>
             ))}
           </View>

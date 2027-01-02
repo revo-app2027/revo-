@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoThumbnail, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Overlays, { Overlay } from './overlays';
 import { closeDraft, Draft, Edit, publishReel, useReels } from './reels-store';
 import { go } from './tabs-state';
 
@@ -14,6 +15,10 @@ const LIGHT = '#4FA3FF';
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+const colors = ['#FFFFFF', '#000000', '#4FA3FF', '#FFD23F', '#FF3B6B', '#3DDC97', '#E04BFF'];
+const sizes = [['صغير', 0.055], ['وسط', 0.08], ['كبير', 0.115]] as const;
+const stickers = ['😂', '😍', '🔥', '❤️', '💙', '👏', '😎', '🥳', '😢', '😡', '👑', '✨', '⭐', '💯', '👍', '🙏', '🎉', '🎵', '📍', '⚡'];
 
 const tools = [
   ['مؤثرات\nصوتية', 'music'], ['نص', 'format-letter-case'], ['صوت', 'microphone-outline'], ['الشروح', 'closed-caption-outline'],
@@ -28,7 +33,7 @@ export default function VideoEditor() {
 function Editor({ draft }: { draft: Draft }) {
   const [duration, setDuration] = useState(draft.duration);
   const [history, setHistory] = useState<{ past: Edit[]; now: Edit; future: Edit[] }>(
-    { past: [], now: { start: 0, end: draft.duration, speed: 1, muted: false }, future: [] });
+    { past: [], now: { start: 0, end: draft.duration, speed: 1, muted: false, overlays: [] }, future: [] });
   const [dragging, setDragging] = useState<{ edit: Edit; at: number } | null>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -39,6 +44,10 @@ function Editor({ draft }: { draft: Draft }) {
   const [sharing, setSharing] = useState(false);
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(0);
+  const [writing, setWriting] = useState<{ id: number; text: string; color: string; size: number } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [stageWidth, setStageWidth] = useState(0);
   const edit = dragging?.edit ?? history.now;
 
   const player = useVideoPlayer(draft.uri, (p) => {
@@ -77,6 +86,33 @@ function Editor({ draft }: { draft: Draft }) {
   const commit = (next: Edit) => setHistory((h) => ({ past: [...h.past, h.now], now: next, future: [] }));
   const undo = () => setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] } : h));
   const redo = () => setHistory((h) => (h.future.length ? { past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1) } : h));
+
+  const chosen = edit.overlays.find((o) => o.id === selected);
+  const change = (id: number, values: Partial<Overlay>) =>
+    commit({ ...edit, overlays: edit.overlays.map((o) => (o.id === id ? { ...o, ...values } : o)) });
+
+  function add(values: Pick<Overlay, 'text' | 'size' | 'color' | 'sticker'>) {
+    if (edit.overlays.length >= 10) return Alert.alert('', 'الحد 10 نصوص وملصقات');
+    const id = Date.now();
+    commit({ ...edit, overlays: [...edit.overlays, { id, x: 0.5, y: 0.45, start: 0, end: duration, ...values }] });
+    setSelected(id);
+    setPanel(false);
+  }
+
+  function write(id = 0) {
+    player.pause();
+    const old = edit.overlays.find((o) => o.id === id);
+    setWriting(old ? { id, text: old.text, color: old.color, size: old.size } : { id: 0, text: '', color: '#FFFFFF', size: 0.08 });
+  }
+
+  function finishWriting() {
+    if (!writing) return;
+    const { id, text, color, size } = writing;
+    setWriting(null);
+    if (!text.trim()) return;
+    if (id) change(id, { text: text.trim(), color, size });
+    else add({ text: text.trim(), color, size, sticker: false });
+  }
 
   function toggle() {
     if (playing) return player.pause();
@@ -132,6 +168,8 @@ function Editor({ draft }: { draft: Draft }) {
 
   const leave = () => {
     if (busy) return;
+    if (writing) return setWriting(null);
+    if (picking) return setPicking(false);
     if (sharing) return setSharing(false);
     Alert.alert('تجاهل الفيديو؟', 'رح تخسر التعديلات', [
       { text: 'متابعة التعديل', style: 'cancel' },
@@ -173,8 +211,11 @@ function Editor({ draft }: { draft: Draft }) {
 
         <View style={s.stage} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
           {box > 0 && (
-            <Pressable style={[s.preview, { height: box, width: (box * 9) / 16 }]} onPress={toggle}>
+            <Pressable style={[s.preview, { height: box, width: (box * 9) / 16 }]} onPress={toggle} onLayout={(e) => setStageWidth(e.nativeEvent.layout.width)}>
               <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} surfaceType="textureView" />
+              <Overlays items={edit.overlays} time={time} width={stageWidth} height={(stageWidth * 16) / 9}
+                selected={selected} onSelect={(id) => { setSelected(id); setPanel(false); }}
+                onMove={(id, x, y) => { change(id, { x, y }); setSelected(id); }} />
             </Pressable>
           )}
         </View>
@@ -223,11 +264,30 @@ function Editor({ draft }: { draft: Draft }) {
           <Pressable style={s.lane} onPress={soon}>
             <Text style={s.laneText}>+   إضافة مقطع صوتي  ♫</Text>
           </Pressable>
-          <Pressable style={s.lane} onPress={soon}>
+          <Pressable style={s.lane} onPress={() => write()}>
+            {chosen && <View pointerEvents="none" style={[s.span, { left: x + chosen.start * PPS, width: Math.max(4, (chosen.end - chosen.start) * PPS) }]} />}
             <Text style={s.laneText}>+   إضافة نص  T</Text>
           </Pressable>
           <View pointerEvents="none" style={[s.playhead, { left: width / 2 - 1 }]} />
         </View>
+
+        {chosen && (
+          <View style={s.panel}>
+            {!chosen.sticker && <Pressable style={s.option} onPress={() => write(chosen.id)}><Text style={s.chipText}>تعديل</Text></Pressable>}
+            <Pressable style={s.option} onPress={() => change(chosen.id, { start: Math.max(0, Math.min(time, chosen.end - 0.5)) })}>
+              <Text style={s.chipText}>يبدأ هون</Text>
+            </Pressable>
+            <Pressable style={s.option} onPress={() => change(chosen.id, { end: Math.min(duration, Math.max(time, chosen.start + 0.5)) })}>
+              <Text style={s.chipText}>ينتهي هون</Text>
+            </Pressable>
+            <Pressable style={s.option} accessibilityLabel="remove overlay" onPress={() => { commit({ ...edit, overlays: edit.overlays.filter((o) => o.id !== chosen.id) }); setSelected(0); }}>
+              <Ionicons name="trash-outline" size={18} color="#FF6B81" />
+            </Pressable>
+            <Pressable style={[s.option, s.chipOn]} accessibilityLabel="unselect" onPress={() => setSelected(0)}>
+              <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        )}
 
         {panel && (
           <View style={s.panel}>
@@ -246,7 +306,10 @@ function Editor({ draft }: { draft: Draft }) {
           {tools.map(([label, icon], i) => {
             const adjust = i === tools.length - 1;
             return (
-              <Pressable key={icon} style={s.tool} onPress={adjust ? () => setPanel(!panel) : soon}>
+              <Pressable key={icon} style={s.tool} onPress={adjust ? () => { setSelected(0); setPanel(!panel); }
+                : icon === 'format-letter-case' ? () => write()
+                : icon === 'sticker-emoji' ? () => { player.pause(); setPicking(true); }
+                : soon}>
                 <View style={[s.toolIcon, adjust && panel && s.chipOn]}>
                   <MaterialCommunityIcons name={icon} size={24} color={adjust && panel ? '#FFFFFF' : LIGHT} />
                 </View>
@@ -255,6 +318,42 @@ function Editor({ draft }: { draft: Draft }) {
             );
           })}
         </ScrollView>
+
+        {writing && (
+          <KeyboardAvoidingView behavior="padding" style={s.shade}>
+            <View style={s.sheet}>
+              <TextInput style={[s.input, { color: writing.color === '#000000' ? '#FFFFFF' : writing.color, textAlign: 'center', fontSize: 20 }]} autoFocus multiline maxLength={80}
+                placeholder="اكتب..." placeholderTextColor="#A3ADC2" value={writing.text} onChangeText={(text) => setWriting({ ...writing, text })} />
+              <View style={s.row}>
+                {colors.map((color) => (
+                  <Pressable key={color} accessibilityLabel={'color ' + color} onPress={() => setWriting({ ...writing, color })}
+                    style={[s.dot, { backgroundColor: color }, writing.color === color && s.dotOn]} />
+                ))}
+              </View>
+              <View style={s.row}>
+                {sizes.map(([label, size]) => (
+                  <Pressable key={label} style={[s.option, writing.size === size && s.chipOn]} onPress={() => setWriting({ ...writing, size })}>
+                    <Text style={s.chipText}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable style={s.publish} onPress={finishWriting}><Text style={s.publishText}>تم</Text></Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        )}
+
+        {picking && (
+          <View style={s.shade}>
+            <Pressable style={{ flex: 1 }} onPress={() => setPicking(false)} />
+            <View style={[s.sheet, s.stickers]}>
+              {stickers.map((text) => (
+                <Pressable key={text} onPress={() => { setPicking(false); add({ text, size: 0.18, color: '#FFFFFF', sticker: true }); }}>
+                  <Text style={s.sticker}>{text}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
 
         {sharing && (
           <KeyboardAvoidingView behavior="padding" style={s.shade}>
@@ -306,6 +405,13 @@ const s = StyleSheet.create({
   panel: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingTop: 8 },
   chip: { minWidth: 52, height: 34, borderRadius: 17, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: BLUE, borderColor: LIGHT },
+  option: { height: 34, minWidth: 44, paddingHorizontal: 12, borderRadius: 17, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
+  span: { position: 'absolute', top: 2, bottom: 2, borderRadius: 6, backgroundColor: 'rgba(28, 115, 255, 0.4)' },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
+  dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#2B3B5C' },
+  dotOn: { borderWidth: 3, borderColor: '#4FA3FF' },
+  stickers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
+  sticker: { fontSize: 38 },
   chipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   toolbar: { flexGrow: 0, marginTop: 8 },
   tools: { paddingHorizontal: 12, gap: 8 },

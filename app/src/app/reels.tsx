@@ -5,13 +5,15 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Overlays from '../components/overlays';
 import PersonAvatar from '../components/person-avatar';
-import { openUser, usePosts } from '../components/posts';
-import { confirmRemoveReel, focusReel, loadReels, pickVideo, Reel, toggleReelLike, useReels } from '../components/reels-store';
+import { openComments, openUser, usePosts } from '../components/posts';
+import { confirmRemoveReel, focusReel, loadReels, pickVideo, Reel, toggleReelLike, toggleReelRepost, toggleReelSave, useReels } from '../components/reels-store';
 import { useTab } from '../components/tabs-state';
 
 // الفيديو الظاهر بس هو اللي بيشتغل
-function Player({ reel }: { reel: Reel }) {
+function Player({ reel, width, height }: { reel: Reel; width: number; height: number }) {
+  const [time, setTime] = useState(reel.trim_start);
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
   const player = useVideoPlayer(reel.video_url, (p) => {
@@ -22,7 +24,10 @@ function Player({ reel }: { reel: Reel }) {
     p.play();
   });
   const restart = () => { player.currentTime = reel.trim_start; player.play(); };
-  useEventListener(player, 'timeUpdate', ({ currentTime }) => { if (currentTime >= reel.trim_end - 0.03) restart(); });
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (reel.overlays?.length) setTime(currentTime);
+    if (currentTime >= reel.trim_end - 0.03) restart();
+  });
   useEventListener(player, 'playToEnd', restart);
 
   function toggle() {
@@ -35,6 +40,7 @@ function Player({ reel }: { reel: Reel }) {
     <Pressable style={StyleSheet.absoluteFill} onPress={toggle}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false}
         surfaceType="textureView" onFirstFrameRender={() => setReady(true)} />
+      <Overlays items={reel.overlays} time={time} width={width} height={height} />
       {!ready && <ActivityIndicator style={s.middle} size="large" color="#4FA3FF" />}
       {paused && <Ionicons style={s.middle} name="play" size={72} color="rgba(255,255,255,0.8)" />}
     </Pressable>
@@ -47,8 +53,12 @@ export default function Reels() {
   const { reels, me, loading, draft, focus } = useReels();
   const { visiting } = usePosts();
   const [height, setHeight] = useState(0);
+  const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList<Reel>>(null);
+  // نفس نسبة شاشة المحرر، حتى يضل النص بمحله
+  const stageWidth = Math.min(width, (height * 9) / 16);
+  const stageHeight = (stageWidth * 16) / 9;
   const visible = tab === 'reels' && !draft && !visiting;
 
   useEffect(() => { if (tab === 'reels') loadReels(); }, [tab]);
@@ -63,7 +73,7 @@ export default function Reels() {
   }, [focus, reels, height]);
 
   return (
-    <View style={s.screen} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h) setHeight(h); }}>
+    <View style={s.screen} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h) { setHeight(h); setWidth(e.nativeEvent.layout.width); } }}>
       {height > 0 && (
         <FlatList
           ref={list}
@@ -92,13 +102,26 @@ export default function Reels() {
             const liked = item.reel_likes.some((row) => row.user_id === me);
             return (
               <View style={{ height, backgroundColor: '#000000' }}>
-                {item.cover_url && <Image source={{ uri: item.cover_url }} style={StyleSheet.absoluteFill} contentFit="contain" />}
-                {visible && i === index && <Player reel={item} />}
+                <View style={[s.stage, { width: stageWidth, height: stageHeight, top: (height - stageHeight) / 2, left: (width - stageWidth) / 2 }]}>
+                  {item.cover_url && <Image source={{ uri: item.cover_url }} style={StyleSheet.absoluteFill} contentFit="contain" />}
+                  {visible && i === index && <Player reel={item} width={stageWidth} height={stageHeight} />}
+                </View>
 
                 <View style={s.side}>
                   <Pressable style={s.action} onPress={() => toggleReelLike(item)} accessibilityLabel="like">
                     <Ionicons name={liked ? 'heart' : 'heart-outline'} size={34} color={liked ? '#FF3B6B' : '#FFFFFF'} />
                     <Text style={s.count}>{item.reel_likes.length}</Text>
+                  </Pressable>
+                  <Pressable style={s.action} onPress={() => openComments('reel:' + item.id)} accessibilityLabel="comments">
+                    <Ionicons name="chatbubble-outline" size={31} color="#FFFFFF" />
+                    <Text style={s.count}>{item.reel_comments[0]?.count ?? 0}</Text>
+                  </Pressable>
+                  <Pressable style={s.action} onPress={() => toggleReelRepost(item)} accessibilityLabel="repost">
+                    <Ionicons name="repeat" size={34} color={item.reel_reposts.some((row) => row.user_id === me) ? '#3DDC97' : '#FFFFFF'} />
+                    <Text style={s.count}>{item.reel_reposts.length}</Text>
+                  </Pressable>
+                  <Pressable style={s.action} onPress={() => toggleReelSave(item)} accessibilityLabel="save">
+                    <Ionicons name={item.reel_saves.some((row) => row.user_id === me) ? 'bookmark' : 'bookmark-outline'} size={30} color="#FFFFFF" />
                   </Pressable>
                   <Pressable style={s.action} onPress={() => Share.share({ message: item.video_url })} accessibilityLabel="share">
                     <Ionicons name="paper-plane-outline" size={30} color="#FFFFFF" />
@@ -134,12 +157,13 @@ export default function Reels() {
 
 const shadow = { textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 6 };
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#050B18' },
+  screen: { flex: 1, backgroundColor: '#050B18', direction: 'ltr' },
+  stage: { position: 'absolute' },
   middle: { position: 'absolute', alignSelf: 'center', top: '45%' },
   header: { position: 'absolute', left: 16, right: 16, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', direction: 'ltr' },
   title: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', ...shadow },
   plus: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(13,20,33,0.7)', borderWidth: 1.5, borderColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
-  side: { position: 'absolute', left: 12, bottom: 24, gap: 20 },
+  side: { position: 'absolute', left: 12, bottom: 24, gap: 16 },
   action: { alignItems: 'center' },
   count: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', ...shadow },
   info: { position: 'absolute', right: 14, left: 68, bottom: 20, gap: 8, alignItems: 'flex-end' },

@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Pressable
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { closeComments, setCommentCount, usePosts } from './posts';
+import { setReelComments, useReels } from './reels-store';
 
 type Comment = {
   id: string;
@@ -12,24 +13,31 @@ type Comment = {
   profiles: { username: string | null; avatar_url: string | null } | null;
 };
 
-const columns = 'id, user_id, body, profiles!comments_user_id_fkey(username, avatar_url)';
-
-function Sheet({ postId }: { postId: string }) {
-  const { posts, me } = usePosts();
+// نفس النافذة للمنشورات والريلز (الريل بيجي هيك: reel:رقمه)
+function Sheet({ target }: { target: string }) {
+  const isReel = target.startsWith('reel:');
+  const postId = isReel ? target.slice(5) : target;
+  const table = isReel ? 'reel_comments' : 'comments';
+  const column = isReel ? 'reel_id' : 'post_id';
+  const columns = `id, user_id, body, profiles!${table}_user_id_fkey(username, avatar_url)`;
+  const { posts, me: postsMe } = usePosts();
+  const { reels, me: reelsMe } = useReels();
+  const me = isReel ? reelsMe : postsMe;
   const insets = useSafeAreaInsets();
   const [list, setList] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const owner = posts.find((p) => p.id === postId)?.user_id === me;
+  const owner = (isReel ? reels : posts).find((p) => p.id === postId)?.user_id === me;
 
   function show(next: Comment[]) {
     setList(next);
-    setCommentCount(postId, next.length);
+    if (isReel) setReelComments(postId, next.length);
+    else setCommentCount(postId, next.length);
   }
 
   async function load() {
-    const { data, error } = await supabase.from('comments').select(columns).eq('post_id', postId).order('created_at').limit(200);
+    const { data, error } = await supabase.from(table).select(columns).eq(column, postId).order('created_at').limit(200);
     setLoading(false);
     if (error) return Alert.alert('خطأ', error.message);
     show(data as unknown as Comment[]);
@@ -44,7 +52,7 @@ function Sheet({ postId }: { postId: string }) {
     try {
       const profile = await supabase.from('profiles').upsert({ id: me });
       if (profile.error) throw profile.error;
-      const { error } = await supabase.from('comments').insert({ post_id: postId, body });
+      const { error } = await supabase.from(table).insert({ [column]: postId, body });
       if (error) throw error;
       setText('');
       await load();
@@ -59,7 +67,7 @@ function Sheet({ postId }: { postId: string }) {
     { text: 'إلغاء', style: 'cancel' },
     {
       text: 'حذف', style: 'destructive', onPress: async () => {
-        const { error } = await supabase.from('comments').delete().eq('id', id);
+        const { error } = await supabase.from(table).delete().eq('id', id);
         if (error) return Alert.alert('خطأ', error.message);
         show(list.filter((c) => c.id !== id));
       },
@@ -107,7 +115,7 @@ export default function Comments() {
   const { commenting } = usePosts();
   return (
     <Modal visible={!!commenting} transparent animationType="slide" onRequestClose={closeComments}>
-      {commenting ? <Sheet key={commenting} postId={commenting} /> : null}
+      {commenting ? <Sheet key={commenting} target={commenting} /> : null}
     </Modal>
   );
 }
