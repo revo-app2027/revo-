@@ -59,11 +59,11 @@ export default function NewPost() {
               {image
                 ? <Image source={{ uri: `data:image/jpeg;base64,${image.base64}` }} style={s.image} />
                 : <>
-                    <Ionicons name="images-outline" size={52} color="#B26BFF" />
+                    <Ionicons name="images-outline" size={52} color="#6BA4FF" />
                     <Text style={s.hint}>اضغط لتختار صورة</Text>
                   </>}
             </Pressable>
-            <TextInput style={s.input} placeholder="اكتب وصف..." placeholderTextColor="#A7A3C2" multiline maxLength={500} value={caption} onChangeText={setCaption} />
+            <TextInput style={s.input} placeholder="اكتب وصف..." placeholderTextColor="#A3ADC2" multiline maxLength={500} value={caption} onChangeText={setCaption} />
             <Pressable style={[s.button, (!image || busy) && s.off]} onPress={send} disabled={busy}>
               {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.buttonText}>نشر</Text>}
             </Pressable>
@@ -75,15 +75,15 @@ export default function NewPost() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A' },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 58, borderBottomWidth: 1, borderColor: '#1C1838' },
+  screen: { flex: 1, backgroundColor: '#050B18' },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 58, borderBottomWidth: 1, borderColor: '#1B2435' },
   title: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   content: { padding: 16, gap: 14 },
-  box: { width: '100%', aspectRatio: 1, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
+  box: { width: '100%', aspectRatio: 1, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: '#303F5C', backgroundColor: '#0D1421', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
-  hint: { color: '#A7A3C2', fontSize: 14 },
-  input: { minHeight: 80, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', padding: 14, textAlign: 'right', textAlignVertical: 'top' },
-  button: { height: 50, borderRadius: 14, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
+  hint: { color: '#A3ADC2', fontSize: 14 },
+  input: { minHeight: 80, backgroundColor: '#0D1421', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', padding: 14, textAlign: 'right', textAlignVertical: 'top' },
+  button: { height: 50, borderRadius: 14, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.5 },
   buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });

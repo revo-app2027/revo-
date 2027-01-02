@@ -52,15 +52,15 @@ export default function Messages() {
         }
       />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}
-        refreshControl={<RefreshControl refreshing={loading && tab === 'messages' && messages.length === 0} onRefresh={() => loadMessages(true)} tintColor="#8B1CFF" colors={['#8B1CFF']} progressBackgroundColor="#0D0A24" />}>
+        refreshControl={<RefreshControl refreshing={loading && tab === 'messages' && messages.length === 0} onRefresh={() => loadMessages(true)} tintColor="#1C73FF" colors={['#1C73FF']} progressBackgroundColor="#0D1421" />}>
         <View style={s.box}>
-          <Ionicons name="search" size={22} color="#A7A3C2" />
-          <TextInput style={s.input} placeholder="بحث" placeholderTextColor="#A7A3C2" value={query} onChangeText={setQuery} />
+          <Ionicons name="search" size={22} color="#A3ADC2" />
+          <TextInput style={s.input} placeholder="بحث" placeholderTextColor="#A3ADC2" value={query} onChangeText={setQuery} />
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.flip} contentContainerStyle={s.circles}>
           <Pressable style={[s.circle, s.flip]} onPress={soon}>
-            <View style={s.add}><Ionicons name="add" size={30} color="#A7A3C2" /></View>
+            <View style={s.add}><Ionicons name="add" size={30} color="#A3ADC2" /></View>
             <Text style={s.muted}>ملاحظتك</Text>
           </Pressable>
           {circles.map((id) => (
@@ -88,7 +88,7 @@ export default function Messages() {
               <View style={s.middle}>
                 <View style={s.nameRow}>
                   <Text style={s.name} numberOfLines={1}>{name(id)}</Text>
-                  {official && <MaterialCommunityIcons name="check-decagram" size={17} color="#8B4BFF" />}
+                  {official && <MaterialCommunityIcons name="check-decagram" size={17} color="#4B87FF" />}
                 </View>
                 <Text style={[s.preview, unread > 0 && { color: '#FFFFFF' }]} numberOfLines={2}>
                   {last.sender_id === me ? 'أنت: ' : ''}{last.body}
@@ -108,27 +108,27 @@ export default function Messages() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A' },
-  box: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, margin: 14, paddingHorizontal: 16, height: 46, borderRadius: 12, backgroundColor: '#1A1730' },
+  screen: { flex: 1, backgroundColor: '#050B18' },
+  box: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, margin: 14, paddingHorizontal: 16, height: 46, borderRadius: 12, backgroundColor: '#1A202E' },
   input: { flex: 1, color: '#FFFFFF', textAlign: 'right' },
   flip: { transform: [{ scaleX: -1 }] },
   circles: { paddingHorizontal: 12, gap: 14 },
   circle: { alignItems: 'center', gap: 4, width: 70 },
-  add: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#15112E', borderWidth: 1, borderColor: '#2A2550', alignItems: 'center', justifyContent: 'center' },
+  add: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#141C2B', borderWidth: 1, borderColor: '#29354C', alignItems: 'center', justifyContent: 'center' },
   circleName: { color: '#FFFFFF', fontSize: 12 },
-  muted: { color: '#A7A3C2', fontSize: 12 },
+  muted: { color: '#A3ADC2', fontSize: 12 },
   filters: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 14 },
-  tune: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#2A2550', alignItems: 'center', justifyContent: 'center' },
-  chip: { flexGrow: 1, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#2A2550', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  chipOn: { backgroundColor: '#8B1CFF', borderColor: '#B26BFF', boxShadow: '0 0 10px #8B1CFF' },
-  chipText: { color: '#A7A3C2', fontSize: 12 },
-  row: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#1C1838' },
+  tune: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#29354C', alignItems: 'center', justifyContent: 'center' },
+  chip: { flexGrow: 1, height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#29354C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  chipOn: { backgroundColor: '#1C73FF', borderColor: '#6BA4FF', boxShadow: '0 0 10px #1C73FF' },
+  chipText: { color: '#A3ADC2', fontSize: 12 },
+  row: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#1B2435' },
   middle: { flex: 1, alignItems: 'flex-end', gap: 2 },
   nameRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5 },
   name: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', flexShrink: 1 },
-  preview: { color: '#A7A3C2', fontSize: 13, textAlign: 'right' },
+  preview: { color: '#A3ADC2', fontSize: 13, textAlign: 'right' },
   side: { alignItems: 'flex-start', gap: 8, minWidth: 44 },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  none: { color: '#A7A3C2', textAlign: 'center', marginTop: 30, paddingHorizontal: 20 },
+  none: { color: '#A3ADC2', textAlign: 'center', marginTop: 30, paddingHorizontal: 20 },
 });

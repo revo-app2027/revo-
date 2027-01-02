@@ -12,7 +12,7 @@ import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
 
 
-const glow = ['#4FA3FF', '#8B1CFF', '#E04BFF'] as const;
+const glow = ['#4FA3FF', '#1C73FF', '#4BC3FF'] as const;
 const fields = [['username', 'اسم المستخدم'], ['name', 'الاسم'], ['bio', 'نبذة عنك']] as const;
 const sections = [['نشر', img.grid], ['ريلز', img.reels], ['إعادة نشر', img.repost], ['المحفوظات', img.save]] as const;
 const emptyText = ['لا توجد منشورات بعد', 'لا توجد ريلز بعد', 'لا يوجد إعادة نشر بعد', 'لا توجد محفوظات بعد'];
@@ -136,7 +136,7 @@ export default function Profile() {
         </View>
 
         {editing && fields.map(([key, label]) => (
-          <TextInput key={key} style={s.input} placeholder={label} placeholderTextColor="#A7A3C2"
+          <TextInput key={key} style={s.input} placeholder={label} placeholderTextColor="#A3ADC2"
             autoCapitalize="none" value={p[key]} onChangeText={(v) => setP({ ...p, [key]: v })} />
         ))}
 
@@ -157,7 +157,7 @@ export default function Profile() {
           <View style={s.line} />
           {sections.map(([label, uri], i) => (
             <Pressable key={label} style={s.section} onPress={() => setSection(i)}>
-              <Pic uri={uri} size={22} color={i === section ? '#B26BFF' : '#A7A3C2'} />
+              <Pic uri={uri} size={22} color={i === section ? '#6BA4FF' : '#A3ADC2'} />
               <Text style={[s.muted, s.sectionText, i === section && { color: '#FFFFFF' }]}>{label}</Text>
               <View style={[s.underline, i === section && s.underlineOn]} />
             </Pressable>
@@ -174,7 +174,7 @@ export default function Profile() {
           </View>
         ) : (
           <Pressable style={s.empty} onPress={section === 0 ? openNewPost : soon}>
-            <Pic uri={img.camera} size={52} color="#B26BFF" />
+            <Pic uri={img.camera} size={52} color="#6BA4FF" />
             <Text style={s.emptyTitle}>{emptyText[section]}</Text>
             {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة</Text>}
           </Pressable>
@@ -201,37 +201,37 @@ export default function Profile() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A' },
+  screen: { flex: 1, backgroundColor: '#050B18' },
   center: { alignItems: 'center' },
   plusBox: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 8, padding: 2 },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 14 },
   info: { flex: 1, alignItems: 'flex-end' },
   nameRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   name: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
-  handle: { color: '#A7A3C2', fontSize: 13 },
+  handle: { color: '#A3ADC2', fontSize: 13 },
   counts: { flexDirection: 'row-reverse', gap: 22 },
   count: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
-  muted: { color: '#A7A3C2', fontSize: 12 },
+  muted: { color: '#A3ADC2', fontSize: 12 },
   bio: { color: '#FFFFFF', fontSize: 12.5, textAlign: 'right', paddingHorizontal: 16, paddingVertical: 10 },
   buttons: { flexDirection: 'row-reverse', gap: 8, paddingHorizontal: 16 },
-  border: { borderRadius: 13, padding: 1.5, boxShadow: '0 0 10px #8B1CFF77' },
-  button: { height: 46, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
+  border: { borderRadius: 13, padding: 1.5, boxShadow: '0 0 10px #1C73FF77' },
+  button: { height: 46, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#0D1421', alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right' },
-  stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1C1838' },
-  newStory: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#35305C', backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center' },
+  input: { marginHorizontal: 16, marginTop: 10, backgroundColor: '#0D1421', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', paddingHorizontal: 14, paddingVertical: 10, textAlign: 'right' },
+  stories: { flexDirection: 'row-reverse', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1B2435' },
+  newStory: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: '#303F5C', backgroundColor: '#0D1421', alignItems: 'center', justifyContent: 'center' },
   storyText: { color: '#FFFFFF', fontSize: 10 },
   sections: { flexDirection: 'row-reverse' },
   section: { flex: 1, alignItems: 'center', paddingTop: 8 },
   sectionText: { fontSize: 10 },
-  line: { position: 'absolute', left: 0, right: 0, bottom: 1, height: 1, backgroundColor: '#3A3564' },
+  line: { position: 'absolute', left: 0, right: 0, bottom: 1, height: 1, backgroundColor: '#354564' },
   underline: { height: 3, alignSelf: 'stretch', marginTop: 4, borderRadius: 2 },
-  underlineOn: { backgroundColor: '#B26BFF', boxShadow: '0 0 8px #B26BFF' },
-  empty: { margin: 16, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: '#0D0A24' },
+  underlineOn: { backgroundColor: '#6BA4FF', boxShadow: '0 0 8px #6BA4FF' },
+  empty: { margin: 16, minHeight: 190, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#303F5C', backgroundColor: '#0D1421' },
   grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', paddingTop: 2 },
   cell: { width: '33.33%', aspectRatio: 1, padding: 1 },
   thumb: { width: '100%', height: '100%' },
-  viewer: { flex: 1, backgroundColor: 'rgba(5, 3, 26, 0.97)', justifyContent: 'center', padding: 20, gap: 16 },
+  viewer: { flex: 1, backgroundColor: 'rgba(5, 11, 24, 0.97)', justifyContent: 'center', padding: 20, gap: 16 },
   close: { position: 'absolute', top: 48, left: 20 },
   big: { width: '100%', maxHeight: '65%', borderRadius: 18 },
   viewerText: { color: '#FFFFFF', fontSize: 14, textAlign: 'right' },

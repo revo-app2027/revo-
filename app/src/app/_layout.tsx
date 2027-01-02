@@ -69,7 +69,7 @@ export default function Layout() {
 }
 
 const s = StyleSheet.create({
-  app: { flex: 1, backgroundColor: '#05031A' },
+  app: { flex: 1, backgroundColor: '#050B18' },
   page: { flex: 1 },
   hidden: { display: 'none' },
 });

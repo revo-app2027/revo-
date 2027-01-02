@@ -9,7 +9,7 @@ import { ratio } from '../components/ratio';
 import { img } from '../components/icons';
 import { confirmRemove, loadPosts, openComments, openNewPost, openUser, Post, toggleLike, toggleRepost, toggleSave, usePosts } from '../components/posts';
 
-const C = { bg: '#05031A', card: '#0D0A24', purple: '#8B1CFF', text: '#FFFFFF', muted: '#A7A3C2' };
+const C = { bg: '#050B18', card: '#0D1421', purple: '#1C73FF', text: '#FFFFFF', muted: '#A3ADC2' };
 
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
 
@@ -84,7 +84,7 @@ function Card({ post, me }: { post: Post; me: string }) {
           </Pressable>
         </View>
         <Pressable onPress={() => toggleSave(post)} hitSlop={8} accessibilityLabel="save">
-          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={24} color={saved ? '#B26BFF' : C.text} />
+          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={24} color={saved ? '#6BA4FF' : C.text} />
         </Pressable>
       </View>
       {post.caption ? <Text style={s.caption}>{post.caption}</Text> : null}
@@ -141,6 +141,6 @@ const s = StyleSheet.create({
   icons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   caption: { color: C.text, paddingHorizontal: 12, paddingBottom: 14, textAlign: 'right' },
-  empty: { margin: 16, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#35305C', backgroundColor: C.card },
-  camera: { width: 52, height: 52, tintColor: '#B26BFF' },
+  empty: { margin: 16, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#303F5C', backgroundColor: C.card },
+  camera: { width: 52, height: 52, tintColor: '#6BA4FF' },
 });

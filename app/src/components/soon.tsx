@@ -15,8 +15,8 @@ export default function Soon({ title }: { title: string }) {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A' },
+  screen: { flex: 1, backgroundColor: '#050B18' },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   title: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
-  text: { color: '#A7A3C2', fontSize: 15 },
+  text: { color: '#A3ADC2', fontSize: 15 },
 });

@@ -68,7 +68,7 @@ function Page({ id }: { id: string }) {
               <Pressable onLongPress={mine ? () => remove(item) : undefined} style={[s.bubble, mine ? s.mine : s.theirs]}>
                 <Text style={s.body}>{item.body}</Text>
                 <View style={s.meta}>
-                  {mine && <Ionicons name={item.read_at ? 'checkmark-done' : 'checkmark'} size={15} color={item.read_at ? '#B26BFF' : '#A7A3C2'} />}
+                  {mine && <Ionicons name={item.read_at ? 'checkmark-done' : 'checkmark'} size={15} color={item.read_at ? '#6BA4FF' : '#A3ADC2'} />}
                   <Text style={s.time}>{clock(item.created_at)}</Text>
                 </View>
               </Pressable>
@@ -79,10 +79,10 @@ function Page({ id }: { id: string }) {
 
       <View style={s.bar}>
         <View style={s.pill}>
-          <Pressable onPress={soon} hitSlop={6}><Ionicons name="mic-outline" size={24} color="#A7A3C2" /></Pressable>
-          <Pressable onPress={soon} hitSlop={6}><Ionicons name="attach" size={26} color="#A7A3C2" /></Pressable>
-          <TextInput style={s.input} placeholder="اكتب رسالة..." placeholderTextColor="#A7A3C2" value={text} onChangeText={setText} maxLength={2000} multiline />
-          <Pressable onPress={soon} hitSlop={6}><Ionicons name="happy-outline" size={24} color="#A7A3C2" /></Pressable>
+          <Pressable onPress={soon} hitSlop={6}><Ionicons name="mic-outline" size={24} color="#A3ADC2" /></Pressable>
+          <Pressable onPress={soon} hitSlop={6}><Ionicons name="attach" size={26} color="#A3ADC2" /></Pressable>
+          <TextInput style={s.input} placeholder="اكتب رسالة..." placeholderTextColor="#A3ADC2" value={text} onChangeText={setText} maxLength={2000} multiline />
+          <Pressable onPress={soon} hitSlop={6}><Ionicons name="happy-outline" size={24} color="#A3ADC2" /></Pressable>
           <Pressable style={s.send} onPress={send} disabled={sending} accessibilityLabel="send">
             {sending ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="paper-plane-outline" size={22} color="#FFFFFF" />}
           </Pressable>
@@ -102,22 +102,22 @@ export default function Chat() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0718' },
-  top: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#2A1F66' },
+  screen: { flex: 1, backgroundColor: '#090D16' },
+  top: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#1F3766' },
   names: { flex: 1, alignItems: 'flex-end' },
   title: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  sub: { color: '#A7A3C2', fontSize: 12 },
+  sub: { color: '#A3ADC2', fontSize: 12 },
   list: { padding: 14, flexGrow: 1 },
-  none: { color: '#A7A3C2', textAlign: 'center', marginTop: 60 },
-  day: { alignSelf: 'center', color: '#A7A3C2', fontSize: 12, backgroundColor: '#15112E', borderRadius: 14, borderWidth: 1, borderColor: '#2A2550', paddingHorizontal: 14, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' },
+  none: { color: '#A3ADC2', textAlign: 'center', marginTop: 60 },
+  day: { alignSelf: 'center', color: '#A3ADC2', fontSize: 12, backgroundColor: '#141C2B', borderRadius: 14, borderWidth: 1, borderColor: '#29354C', paddingHorizontal: 14, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' },
   bubble: { maxWidth: '82%', borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, marginVertical: 5 },
-  mine: { alignSelf: 'flex-end', backgroundColor: '#2E1A52', borderColor: '#8B4BD8', boxShadow: '0 0 10px #8B1CFF66' },
-  theirs: { alignSelf: 'flex-start', backgroundColor: '#191530', borderColor: '#2F2955' },
+  mine: { alignSelf: 'flex-end', backgroundColor: '#202F4C', borderColor: '#4B81D8', boxShadow: '0 0 10px #1C73FF66' },
+  theirs: { alignSelf: 'flex-start', backgroundColor: '#181F2D', borderColor: '#2D3951' },
   body: { color: '#FFFFFF', fontSize: 15, textAlign: 'right', lineHeight: 23 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  time: { color: '#A7A3C2', fontSize: 11 },
+  time: { color: '#A3ADC2', fontSize: 11 },
   bar: { paddingHorizontal: 10, paddingVertical: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, borderRadius: 28, borderWidth: 1, borderColor: '#2F2955', backgroundColor: '#15112E', paddingLeft: 14, paddingRight: 6, paddingVertical: 4 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, borderRadius: 28, borderWidth: 1, borderColor: '#2D3951', backgroundColor: '#141C2B', paddingLeft: 14, paddingRight: 6, paddingVertical: 4 },
   input: { flex: 1, maxHeight: 110, color: '#FFFFFF', fontSize: 15, textAlign: 'right' },
-  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 12px #8B1CFF' },
+  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 12px #1C73FF' },
 });

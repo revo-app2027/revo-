@@ -15,7 +15,7 @@ export type Scene = {
   caption: string;
 };
 
-export const BACK = '#120B24';
+export const BACK = '#0E1422';
 
 export function place(scene: Scene, W: number, H: number) {
   const iw = scene.image.width();
@@ -38,7 +38,7 @@ export function paragraph(text: string, color: string, size: number, maxWidth: n
     .pushStyle({
       color: Skia.Color(color),
       fontSize: size,
-      shadows: [{ color: Skia.Color('rgba(0,0,0,0.6)'), blurRadius: size / 6, offset: { x: 0, y: size / 20 } }],
+      shadows: [{ color: Skia.Color('rgba(0, 0, 0,0.6)'), blurRadius: size / 6, offset: { x: 0, y: size / 20 } }],
     })
     .addText(text)
     .pop()
@@ -79,7 +79,7 @@ export function drawScene(canvas: SkCanvas, scene: Scene, W: number, H: number) 
     const p = paragraph(scene.caption.trim(), '#FFFFFF', W * 0.045, W * 0.9);
     const top = H - p.getHeight() - W * 0.05;
     const shade = Skia.Paint();
-    shade.setColor(Skia.Color('rgba(0,0,0,0.45)'));
+    shade.setColor(Skia.Color('rgba(0, 0, 0,0.45)'));
     canvas.drawRect(Skia.XYWHRect(0, top - W * 0.02, W, p.getHeight() + W * 0.04), shade);
     p.paint(canvas, W * 0.05, top);
   }

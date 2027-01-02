@@ -9,7 +9,7 @@ import { useTab } from './tabs-state';
 
 function Ring({ url, fresh }: { url?: string | null; fresh: boolean }) {
   return (
-    <LinearGradient colors={fresh ? ['#4FA3FF', '#8B1CFF', '#E04BFF'] : ['#35305C', '#35305C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
+    <LinearGradient colors={fresh ? ['#4FA3FF', '#1C73FF', '#4BC3FF'] : ['#303F5C', '#303F5C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
       <View style={s.inner}><PersonAvatar url={url} size={56} /></View>
     </LinearGradient>
   );
@@ -57,8 +57,8 @@ const s = StyleSheet.create({
   row: { paddingHorizontal: 12, paddingVertical: 10, gap: 14 },
   item: { alignItems: 'center', width: 68, gap: 4 },
   ring: { width: 66, height: 66, borderRadius: 33, padding: 2.5 },
-  inner: { flex: 1, borderRadius: 31, backgroundColor: '#05031A', alignItems: 'center', justifyContent: 'center' },
+  inner: { flex: 1, borderRadius: 31, backgroundColor: '#050B18', alignItems: 'center', justifyContent: 'center' },
   empty: { width: 66, height: 66, alignItems: 'center', justifyContent: 'center' },
-  plus: { position: 'absolute', top: 44, right: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: '#8B1CFF', borderWidth: 2, borderColor: '#05031A', alignItems: 'center', justifyContent: 'center' },
+  plus: { position: 'absolute', top: 44, right: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: '#1C73FF', borderWidth: 2, borderColor: '#050B18', alignItems: 'center', justifyContent: 'center' },
   name: { color: '#FFFFFF', fontSize: 11 },
 });

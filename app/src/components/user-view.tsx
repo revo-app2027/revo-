@@ -41,7 +41,7 @@ function Page({ id }: { id: string }) {
     })();
   }, []);
 
-  if (!info) return <View style={s.screen}><ActivityIndicator color="#8B1CFF" style={{ marginTop: 120 }} /></View>;
+  if (!info) return <View style={s.screen}><ActivityIndicator color="#1C73FF" style={{ marginTop: 120 }} /></View>;
 
   const followers = Math.max(0, info.followers + Number(on) - Number(before));
   const counts = [[info.posts.length, 'منشورات'], [followers, 'متابِعون'], [info.following, 'يتابع']] as const;
@@ -59,7 +59,7 @@ function Page({ id }: { id: string }) {
         <View style={s.header}>
           {info.avatar_url
             ? <Image source={{ uri: info.avatar_url }} style={s.avatar} />
-            : <View style={s.avatar}><Ionicons name="person" size={40} color="#A7A3C2" /></View>}
+            : <View style={s.avatar}><Ionicons name="person" size={40} color="#A3ADC2" /></View>}
           <View style={s.counts}>
             {counts.map(([n, label]) => (
               <View key={label} style={{ alignItems: 'center' }}>
@@ -108,23 +108,23 @@ export default function UserView() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A' },
+  screen: { flex: 1, backgroundColor: '#050B18' },
   top: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, height: 56 },
   title: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
   header: { flexDirection: 'row-reverse', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 10 },
-  avatar: { width: 86, height: 86, borderRadius: 43, borderWidth: 2, borderColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 86, height: 86, borderRadius: 43, borderWidth: 2, borderColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
   counts: { flex: 1, flexDirection: 'row-reverse', justifyContent: 'space-around' },
   count: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
-  muted: { color: '#A7A3C2', fontSize: 12 },
+  muted: { color: '#A3ADC2', fontSize: 12 },
   name: { color: '#FFFFFF', fontWeight: '700', textAlign: 'right', paddingHorizontal: 16 },
   bio: { color: '#FFFFFF', fontSize: 13, textAlign: 'right', paddingHorizontal: 16 },
   buttons: { flexDirection: 'row-reverse', gap: 10, margin: 16 },
-  follow: { flex: 1, height: 44, borderRadius: 12, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
-  followed: { backgroundColor: '#0D0A24', borderWidth: 1, borderColor: '#35305C' },
+  follow: { flex: 1, height: 44, borderRadius: 12, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
+  followed: { backgroundColor: '#0D1421', borderWidth: 1, borderColor: '#303F5C' },
   followText: { color: '#FFFFFF', fontWeight: '700' },
   grid: { flexDirection: 'row-reverse', flexWrap: 'wrap' },
   cell: { width: '33.33%', aspectRatio: 1, padding: 1 },
   thumb: { width: '100%', height: '100%' },
-  viewer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(5, 3, 26, 0.97)', justifyContent: 'center', gap: 14 },
+  viewer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(5, 11, 24, 0.97)', justifyContent: 'center', gap: 14 },
   big: { width: '100%', maxHeight: '75%' },
 });

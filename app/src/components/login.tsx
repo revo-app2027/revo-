@@ -81,23 +81,23 @@ export default function Login() {
       <Image source={{ uri: img.logo }} style={s.logo} resizeMode="contain" />
       {mode === 'signup' && (
         <>
-          <TextInput style={s.input} placeholder="اسم المستخدم (بالإنكليزي)" placeholderTextColor="#A7A3C2"
+          <TextInput style={s.input} placeholder="اسم المستخدم (بالإنكليزي)" placeholderTextColor="#A3ADC2"
             autoCapitalize="none" autoCorrect={false} value={username} onChangeText={setUsername} />
-          <TextInput style={s.input} placeholder="الاسم" placeholderTextColor="#A7A3C2" value={name} onChangeText={setName} />
+          <TextInput style={s.input} placeholder="الاسم" placeholderTextColor="#A3ADC2" value={name} onChangeText={setName} />
         </>
       )}
-      <TextInput style={s.input} placeholder="الإيميل" placeholderTextColor="#A7A3C2"
+      <TextInput style={s.input} placeholder="الإيميل" placeholderTextColor="#A3ADC2"
         autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       {mode === 'code' && (
         <>
           <Text style={s.link}>بعتنالك رمز، شوف الإيميل و Spam</Text>
-          <TextInput style={s.input} placeholder="الرمز" placeholderTextColor="#A7A3C2"
+          <TextInput style={s.input} placeholder="الرمز" placeholderTextColor="#A3ADC2"
             keyboardType="number-pad" value={code} onChangeText={setCode} />
         </>
       )}
       {mode !== 'forgot' && (
         <TextInput style={s.input} placeholder={mode === 'code' ? 'كلمة السر الجديدة' : 'كلمة السر'}
-          placeholderTextColor="#A7A3C2" secureTextEntry value={password} onChangeText={setPassword} />
+          placeholderTextColor="#A3ADC2" secureTextEntry value={password} onChangeText={setPassword} />
       )}
       <Pressable style={s.button} disabled={busy} onPress={main}>
         <Text style={s.text}>{busy ? '...' : title}</Text>
@@ -121,10 +121,10 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05031A', justifyContent: 'center', padding: 24, gap: 14 },
-  logo: { alignSelf: 'center', width: 220, height: 70, marginBottom: 20 },
-  input: { backgroundColor: '#0D0A24', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', padding: 14, textAlign: 'right' },
-  button: { backgroundColor: '#8B1CFF', borderRadius: 14, padding: 15, alignItems: 'center' },
+  screen: { flex: 1, backgroundColor: '#050B18', justifyContent: 'center', padding: 24, gap: 14 },
+  logo: { alignSelf: 'center', width: 249, height: 96, marginBottom: 8 },
+  input: { backgroundColor: '#0D1421', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2F6BFF', padding: 14, textAlign: 'right' },
+  button: { backgroundColor: '#1C73FF', borderRadius: 14, padding: 15, alignItems: 'center' },
   text: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
-  link: { color: '#A7A3C2', textAlign: 'center', padding: 8 },
+  link: { color: '#A3ADC2', textAlign: 'center', padding: 8 },
 });

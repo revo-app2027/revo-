@@ -24,7 +24,7 @@ export default function TabBar() {
 
   return (
     <View style={[s.wrap, { paddingBottom: insets.bottom + 8 }]}>
-      <LinearGradient colors={['#4FA3FF', '#8B1CFF', '#E04BFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.border}>
+      <LinearGradient colors={['#4FA3FF', '#1C73FF', '#4BC3FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.border}>
         <View style={s.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {width > 0 && (
             <Animated.View pointerEvents="none"
@@ -35,7 +35,7 @@ export default function TabBar() {
           )}
           {items.map(([name, uri], i) => (
             <Pressable key={name} style={s.item} accessibilityLabel={name} onPress={() => go(name)}>
-              <Image source={{ uri }} style={[s.icon, { tintColor: i === active ? '#FFFFFF' : '#A7A3C2' }]} />
+              <Image source={{ uri }} style={[s.icon, { tintColor: i === active ? '#FFFFFF' : '#A3ADC2' }]} />
             </Pressable>
           ))}
         </View>
@@ -45,11 +45,11 @@ export default function TabBar() {
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: '#05031A', paddingHorizontal: 14, paddingTop: 12 },
-  border: { borderRadius: 32, padding: 1.5, boxShadow: '0 0 14px 2px rgba(139, 28, 255, 0.55)' },
-  bar: { flexDirection: 'row', direction: 'ltr', height: 62, borderRadius: 31, backgroundColor: '#0D0A24', overflow: 'hidden' },
+  wrap: { backgroundColor: '#050B18', paddingHorizontal: 14, paddingTop: 12 },
+  border: { borderRadius: 32, padding: 1.5, boxShadow: '0 0 14px 2px rgba(28, 115, 255, 0.55)' },
+  bar: { flexDirection: 'row', direction: 'ltr', height: 62, borderRadius: 31, backgroundColor: '#0D1421', overflow: 'hidden' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 25, height: 25 },
   spot: { position: 'absolute', top: 0, left: 0, alignItems: 'center' },
-  lamp: { position: 'absolute', top: 0, width: 34, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: '#E04BFF', boxShadow: '0 0 10px #E04BFF' },
+  lamp: { position: 'absolute', top: 0, width: 34, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: '#4BC3FF', boxShadow: '0 0 10px #4BC3FF' },
 });

@@ -14,8 +14,8 @@ export default function Header({ left, right }: { left?: ReactNode; right?: Reac
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: '#1C1838' },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 58, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: '#1B2435' },
   side: { flexDirection: 'row', alignItems: 'center', gap: 16, width: 90 },
   end: { justifyContent: 'flex-end' },
-  logo: { width: 128, height: 40 },
+  logo: { width: 145, height: 56 },
 });

@@ -102,7 +102,7 @@ function Player({ list, me }: { list: Story[]; me: string }) {
         <View style={s.names}>
           <View style={s.nameRow}>
             <Text style={s.name} numberOfLines={1}>{person?.name || person?.username || 'مستخدم REVO'}</Text>
-            {official && <MaterialCommunityIcons name="check-decagram" size={18} color="#8B4BFF" />}
+            {official && <MaterialCommunityIcons name="check-decagram" size={18} color="#4B87FF" />}
           </View>
           <Text style={s.time}>{ago(story.created_at)}</Text>
         </View>
@@ -112,7 +112,7 @@ function Player({ list, me }: { list: Story[]; me: string }) {
 
       <View style={s.stage}>
         <Image key={story.id} source={{ uri: story.image_url }} style={s.image} resizeMode="contain" onLoadEnd={() => setLoaded(story.id)} onLoad={() => setLoaded(story.id)} />
-        {loaded !== story.id && <ActivityIndicator color="#8B1CFF" style={s.spinner} />}
+        {loaded !== story.id && <ActivityIndicator color="#1C73FF" style={s.spinner} />}
         <View style={s.zones}>
           {[-1, 1].map((step) => (
             <Pressable key={step} style={{ flex: 1 }} accessibilityLabel={step > 0 ? 'next' : 'previous'}
@@ -124,7 +124,7 @@ function Player({ list, me }: { list: Story[]; me: string }) {
       {mine ? (
         <View style={s.bottom}>
           <View style={s.likes}>
-            <Ionicons name="heart" size={22} color="#B26BFF" />
+            <Ionicons name="heart" size={22} color="#6BA4FF" />
             <Text style={s.name}>{story.story_likes.length}</Text>
           </View>
           <Pressable style={s.delete} onPress={confirmDelete} accessibilityLabel="delete story">
@@ -138,12 +138,12 @@ function Player({ list, me }: { list: Story[]; me: string }) {
             <Ionicons name="paper-plane-outline" size={30} color="#FFFFFF" />
           </Pressable>
           <Pressable onPress={() => toggleStoryLike(story)} hitSlop={8} accessibilityLabel="like story">
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={32} color="#B26BFF" />
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={32} color="#6BA4FF" />
           </Pressable>
           <View style={s.pill}>
-            <TextInput style={s.input} placeholder="أرسل ردًا..." placeholderTextColor="#A7A3C2" value={text} onChangeText={setText}
+            <TextInput style={s.input} placeholder="أرسل ردًا..." placeholderTextColor="#A3ADC2" value={text} onChangeText={setText}
               onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} maxLength={1000} onSubmitEditing={reply} returnKeyType="send" />
-            <Ionicons name="happy-outline" size={26} color="#A7A3C2" />
+            <Ionicons name="happy-outline" size={26} color="#A3ADC2" />
           </View>
         </View>
       )}
@@ -166,21 +166,21 @@ export default function StoryViewer() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0718' },
+  screen: { flex: 1, backgroundColor: '#090D16' },
   bars: { flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
-  track: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#35305C', overflow: 'hidden' },
-  fill: { width: '100%', height: 3, backgroundColor: '#B26BFF' },
+  track: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#303F5C', overflow: 'hidden' },
+  fill: { width: '100%', height: 3, backgroundColor: '#6BA4FF' },
   top: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
   names: { flex: 1, alignItems: 'flex-end' },
   nameRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
   name: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  time: { color: '#A7A3C2', fontSize: 12 },
+  time: { color: '#A3ADC2', fontSize: 12 },
   stage: { flex: 1, borderRadius: 16, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   spinner: { position: 'absolute', alignSelf: 'center', top: '50%' },
   zones: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row' },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12, paddingTop: 10 },
-  pill: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#2F2955', backgroundColor: '#15112E', paddingHorizontal: 14 },
+  pill: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#2D3951', backgroundColor: '#141C2B', paddingHorizontal: 14 },
   input: { flex: 1, minWidth: 0, color: '#FFFFFF', textAlign: 'right' },
   likes: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
   delete: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, borderWidth: 1.5, borderColor: '#FF6B81' },

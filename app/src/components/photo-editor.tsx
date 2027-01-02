@@ -220,7 +220,7 @@ function Editor({ base64, story, avatar, done }: { base64: string; story: boolea
           ) : <Text style={s.muted}>ما قدرت افتح هالصورة، جرب غيرها</Text>}
         </View>
         {story && mode === '' && (
-          <TextInput style={s.caption} placeholder="إضافة شرح توضيحي... ✍️" placeholderTextColor="#B9A6E8" value={caption} onChangeText={setCaption} maxLength={150} multiline />
+          <TextInput style={s.caption} placeholder="إضافة شرح توضيحي... ✍️" placeholderTextColor="#A6BCE8" value={caption} onChangeText={setCaption} maxLength={150} multiline />
         )}
       </View>
 
@@ -247,7 +247,7 @@ function Editor({ base64, story, avatar, done }: { base64: string; story: boolea
       {mode === 'text' && (
         <View style={s.typing}>
           <TextInput style={[s.big, { color: draft.color }]} autoFocus multiline maxLength={120} value={draft.text}
-            onChangeText={(text) => setDraft({ ...draft, text })} placeholder="اكتب..." placeholderTextColor="#A7A3C2" />
+            onChangeText={(text) => setDraft({ ...draft, text })} placeholder="اكتب..." placeholderTextColor="#A3ADC2" />
           <Colors value={draft.color} pick={(color) => setDraft({ ...draft, color })} />
           <Pressable style={s.done} onPress={finishText}><Text style={s.white}>تم</Text></Pressable>
         </View>
@@ -336,24 +336,24 @@ export default function PhotoEditor() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0718' },
-  card: { flex: 1, borderRadius: 18, backgroundColor: '#120B24', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#090D16' },
+  card: { flex: 1, borderRadius: 18, backgroundColor: '#0E1422', overflow: 'hidden' },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   caption: { color: '#FFFFFF', textAlign: 'right', paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, maxHeight: 80 },
   close: { position: 'absolute', left: 14 },
-  music: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#3A3360', backgroundColor: 'rgba(21, 17, 46, 0.85)' },
+  music: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#334260', backgroundColor: 'rgba(20, 28, 43, 0.85)' },
   side: { position: 'absolute', right: 8, gap: 10, alignItems: 'center' },
-  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: '#3A3360', backgroundColor: 'rgba(21, 17, 46, 0.85)', alignItems: 'center', justifyContent: 'center' },
+  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: '#334260', backgroundColor: 'rgba(20, 28, 43, 0.85)', alignItems: 'center', justifyContent: 'center' },
   small: { width: 38, height: 38, borderRadius: 19 },
-  roundOn: { backgroundColor: '#8B1CFF', borderColor: '#B26BFF' },
+  roundOn: { backgroundColor: '#1C73FF', borderColor: '#6BA4FF' },
   aa: { color: '#FFFFFF', fontSize: 19, fontWeight: '700' },
   trash: { position: 'absolute', bottom: 8, alignSelf: 'center', width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255, 77, 94, 0.9)', alignItems: 'center', justifyContent: 'center' },
-  typing: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(5, 3, 26, 0.88)', justifyContent: 'center', alignItems: 'center', gap: 20, padding: 20 },
+  typing: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(5, 11, 24, 0.88)', justifyContent: 'center', alignItems: 'center', gap: 20, padding: 20 },
   big: { alignSelf: 'stretch', fontSize: 32, textAlign: 'center', fontWeight: '700' },
   colors: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  color: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: '#5A5480' },
-  colorOn: { borderWidth: 3, borderColor: '#B26BFF', transform: [{ scale: 1.2 }] },
-  done: { height: 38, paddingHorizontal: 26, borderRadius: 19, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
+  color: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: '#546380' },
+  colorOn: { borderWidth: 3, borderColor: '#6BA4FF', transform: [{ scale: 1.2 }] },
+  done: { height: 38, paddingHorizontal: 26, borderRadius: 19, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
   bottom: { paddingTop: 10, minHeight: 66, justifyContent: 'center' },
   panel: { gap: 12, paddingHorizontal: 10 },
   line: { flexDirection: 'row-reverse', justifyContent: 'center', alignItems: 'center', gap: 10 },
@@ -362,15 +362,15 @@ const s = StyleSheet.create({
   filters: { paddingHorizontal: 12, gap: 10 },
   filter: { alignItems: 'center', gap: 4 },
   thumb: { borderRadius: 10, borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
-  thumbOn: { borderColor: '#B26BFF' },
-  chip: { minWidth: 56, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#2A2550', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  chipOn: { backgroundColor: '#8B1CFF', borderColor: '#B26BFF' },
-  muted: { color: '#A7A3C2', fontSize: 12 },
+  thumbOn: { borderColor: '#6BA4FF' },
+  chip: { minWidth: 56, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#29354C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  chipOn: { backgroundColor: '#1C73FF', borderColor: '#6BA4FF' },
+  muted: { color: '#A3ADC2', fontSize: 12 },
   white: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   publish: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  send: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#8B4BFF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 12px #8B1CFF' },
-  pill: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#2F2955', backgroundColor: '#15112E' },
+  send: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#4B87FF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 12px #1C73FF' },
+  pill: { flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#2D3951', backgroundColor: '#141C2B' },
   pillText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   star: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
-  next: { marginHorizontal: 14, height: 50, borderRadius: 25, backgroundColor: '#8B1CFF', alignItems: 'center', justifyContent: 'center' },
+  next: { marginHorizontal: 14, height: 50, borderRadius: 25, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
 });

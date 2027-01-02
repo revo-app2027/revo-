@@ -85,7 +85,7 @@ export default function Avatar() {
       </View>
     </Modal>
     <Pressable onPress={() => setOpen(true)} accessibilityLabel="avatar">
-      <LinearGradient colors={['#4FA3FF', '#8B1CFF', '#E04BFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
+      <LinearGradient colors={['#4FA3FF', '#1C73FF', '#4BC3FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.ring}>
         <View style={s.inner}>
           {url
             ? <Image source={{ uri: url }} style={s.image} onError={() => Alert.alert('خطأ', 'تعذر تحميل الصورة')} />
@@ -99,13 +99,13 @@ export default function Avatar() {
 
 const s = StyleSheet.create({
   ring: { width: 96, height: 96, borderRadius: 48, padding: 3 },
-  inner: { flex: 1, borderRadius: 45, backgroundColor: '#0D0A24', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  inner: { flex: 1, borderRadius: 45, backgroundColor: '#0D1421', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   image: { width: 84, height: 84, borderRadius: 42 },
-  viewer: { flex: 1, backgroundColor: 'rgba(5, 3, 26, 0.97)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  viewer: { flex: 1, backgroundColor: 'rgba(5, 11, 24, 0.97)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   close: { position: 'absolute', top: 48, left: 20 },
-  big: { width: '100%', aspectRatio: 1, borderRadius: 20, borderWidth: 2, borderColor: '#8B1CFF' },
+  big: { width: '100%', aspectRatio: 1, borderRadius: 20, borderWidth: 2, borderColor: '#1C73FF' },
   actions: { alignSelf: 'stretch', gap: 12, marginTop: 28 },
-  change: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14, backgroundColor: '#8B1CFF' },
+  change: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14, backgroundColor: '#1C73FF' },
   delete: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: '#FF6B81' },
   actionText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });
