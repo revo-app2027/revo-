@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { editImage } from './edit-store';
 
 export type Story = {
   id: string;
@@ -62,19 +63,20 @@ export async function loadStories() {
 
 export async function addStory() {
   if (state.uploading) return;
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: true });
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, base64: true });
   if (result.canceled) return;
+  const edited = await editImage(result.assets[0].base64!, true, state.myAvatar);
+  if (!edited) return;
   set({ uploading: true });
   try {
-    const image = result.assets[0];
     const { data: auth } = await supabase.auth.getSession();
     const id = auth.session!.user.id;
     const profile = await supabase.from('profiles').upsert({ id });
     if (profile.error) throw profile.error;
     const path = `${id}/story-${Date.now()}.jpg`;
-    const bytes = Uint8Array.from(atob(image.base64!), (c) => c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(edited.base64), (c) => c.charCodeAt(0));
     const bucket = supabase.storage.from('posts');
-    const upload = await bucket.upload(path, bytes, { contentType: image.mimeType ?? 'image/jpeg' });
+    const upload = await bucket.upload(path, bytes, { contentType: 'image/jpeg' });
     if (upload.error) throw upload.error;
     const { error } = await supabase.from('stories').insert({ image_url: bucket.getPublicUrl(path).data.publicUrl });
     if (error) {

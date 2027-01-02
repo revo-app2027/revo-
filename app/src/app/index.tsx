@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { bigHeart } from '../components/big-heart';
 import Header from '../components/header';
 import StoryRow from '../components/story-row';
+import { ratio } from '../components/ratio';
 import { img } from '../components/icons';
 import { confirmRemove, loadPosts, openComments, openNewPost, openUser, Post, toggleLike, toggleRepost, toggleSave, usePosts } from '../components/posts';
 
@@ -62,7 +63,7 @@ function Card({ post, me }: { post: Post; me: string }) {
         )}
       </View>
       <Pressable onPress={tapPhoto}>
-        <Image source={{ uri: post.image_url }} style={s.photo} />
+        <Image source={{ uri: post.image_url }} style={[s.photo, { aspectRatio: ratio(post.image_url) }]} />
         <View style={s.overlay} pointerEvents="none">
           <Animated.Image source={{ uri: bigHeart }} style={[s.bigHeart, heart]} />
         </View>

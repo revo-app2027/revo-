@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { Edited } from './edit-store';
 
 export type Post = {
   id: string;
@@ -126,7 +127,7 @@ export async function loadPosts() {
   if (error) Alert.alert('خطأ', error.message);
 }
 
-export async function publish(base64: string, mimeType: string, caption: string) {
+export async function publish({ base64, width, height }: Edited, caption: string) {
   const { data: auth } = await supabase.auth.getSession();
   const id = auth.session?.user.id;
   if (!id) throw new Error('سجل الدخول من جديد');
@@ -135,10 +136,10 @@ export async function publish(base64: string, mimeType: string, caption: string)
   const profile = await supabase.from('profiles').upsert({ id });
   if (profile.error) throw profile.error;
 
-  const path = `${id}/${Date.now()}.jpg`;
+  const path = `${id}/${Date.now()}_${width}x${height}.jpg`;
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const bucket = supabase.storage.from('posts');
-  const upload = await bucket.upload(path, bytes, { contentType: mimeType });
+  const upload = await bucket.upload(path, bytes, { contentType: 'image/jpeg' });
   if (upload.error) throw upload.error;
 
   const { error } = await supabase.from('posts').insert({

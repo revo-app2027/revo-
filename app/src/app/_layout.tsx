@@ -8,6 +8,7 @@ import Login from '../components/login';
 import { clearStories } from '../components/stories';
 import StoryViewer from '../components/story-viewer';
 import NewPost from '../components/new-post';
+import PhotoEditor from '../components/photo-editor';
 import { clearPosts } from '../components/posts';
 import TabBar from '../components/tab-bar';
 import UserView from '../components/user-view';
@@ -62,6 +63,7 @@ export default function Layout() {
       <UserView />
       <Chat />
       <StoryViewer />
+      <PhotoEditor />
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { editImage, Edited } from './edit-store';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { go } from './tabs-state';
 
 export default function NewPost() {
   const { composing } = usePosts();
-  const [image, setImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [image, setImage] = useState<Edited | null>(null);
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -20,15 +21,17 @@ export default function NewPost() {
   }
 
   async function pick() {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
-    if (!result.canceled) setImage(result.assets[0]);
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, base64: true });
+    if (result.canceled) return;
+    const edited = await editImage(result.assets[0].base64!, false);
+    if (edited) setImage(edited);
   }
 
   async function send() {
-    if (!image?.base64) return Alert.alert('', 'اختار صورة أولاً');
+    if (!image) return Alert.alert('', 'اختار صورة أولاً');
     setBusy(true);
     try {
-      await publish(image.base64, image.mimeType ?? 'image/jpeg', caption);
+      await publish(image, caption);
       setImage(null);
       setCaption('');
       closeNewPost();
@@ -52,9 +55,9 @@ export default function NewPost() {
         </View>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-            <Pressable style={s.box} onPress={pick}>
+            <Pressable style={[s.box, image && { aspectRatio: image.width / image.height, maxHeight: 420, width: undefined, alignSelf: 'center', height: Math.min(420, 340 * image.height / image.width) }]} onPress={pick}>
               {image
-                ? <Image source={{ uri: image.uri }} style={s.image} />
+                ? <Image source={{ uri: `data:image/jpeg;base64,${image.base64}` }} style={s.image} />
                 : <>
                     <Ionicons name="images-outline" size={52} color="#B26BFF" />
                     <Text style={s.hint}>اضغط لتختار صورة</Text>

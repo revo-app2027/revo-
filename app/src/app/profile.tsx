@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '../components/avatar';
 import Header from '../components/header';
 import { confirmRemove, openNewPost, Post, toggleRepost, toggleSave, usePosts } from '../components/posts';
+import { ratio } from '../components/ratio';
 import { go, useTab } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -186,7 +187,7 @@ export default function Profile() {
             <Pressable style={s.close} onPress={() => setViewing(null)} hitSlop={12}>
               <Ionicons name="close" size={30} color="#FFFFFF" />
             </Pressable>
-            <Image source={{ uri: shown.image_url }} style={s.big} />
+            <Image source={{ uri: shown.image_url }} style={[s.big, { aspectRatio: ratio(shown.image_url) }]} />
             {shown.caption ? <Text style={s.viewerText}>{shown.caption}</Text> : null}
             <Pressable style={s.delete} onPress={() => (section === 2 ? toggleRepost(shown) : section === 3 ? toggleSave(shown) : confirmRemove(shown))}>
               <Ionicons name="trash-outline" size={20} color="#FF6B81" />
@@ -232,7 +233,7 @@ const s = StyleSheet.create({
   thumb: { width: '100%', height: '100%' },
   viewer: { flex: 1, backgroundColor: 'rgba(5, 3, 26, 0.97)', justifyContent: 'center', padding: 20, gap: 16 },
   close: { position: 'absolute', top: 48, left: 20 },
-  big: { width: '100%', aspectRatio: 1, borderRadius: 18 },
+  big: { width: '100%', maxHeight: '65%', borderRadius: 18 },
   viewerText: { color: '#FFFFFF', fontSize: 14, textAlign: 'right' },
   delete: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: '#FF6B81' },
   deleteText: { color: '#FF6B81', fontSize: 15, fontWeight: '600' },

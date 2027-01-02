@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { openChat } from './chats';
+import { ratio } from './ratio';
 import { closeUser, toggleFollow, usePosts } from './posts';
 
 type Info = {
@@ -89,7 +90,7 @@ function Page({ id }: { id: string }) {
       </ScrollView>
       {photo && (
         <Pressable style={s.viewer} onPress={() => setPhoto(null)}>
-          <Image source={{ uri: photo.image_url }} style={s.big} />
+          <Image source={{ uri: photo.image_url }} style={[s.big, { aspectRatio: ratio(photo.image_url) }]} />
           {photo.caption ? <Text style={s.bio}>{photo.caption}</Text> : null}
         </Pressable>
       )}
@@ -125,5 +126,5 @@ const s = StyleSheet.create({
   cell: { width: '33.33%', aspectRatio: 1, padding: 1 },
   thumb: { width: '100%', height: '100%' },
   viewer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(5, 3, 26, 0.97)', justifyContent: 'center', gap: 14 },
-  big: { width: '100%', aspectRatio: 1 },
+  big: { width: '100%', maxHeight: '75%' },
 });
