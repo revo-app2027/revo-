@@ -90,6 +90,21 @@ export async function addStory() {
   set({ uploading: false });
 }
 
+// قصة من غلاف الريل
+export async function addCoverStory(bytes: Uint8Array) {
+  const { data: auth } = await supabase.auth.getSession();
+  const path = `${auth.session!.user.id}/story-${Date.now()}.jpg`;
+  const bucket = supabase.storage.from('posts');
+  const upload = await bucket.upload(path, bytes, { contentType: 'image/jpeg' });
+  if (upload.error) throw upload.error;
+  const { error } = await supabase.from('stories').insert({ image_url: bucket.getPublicUrl(path).data.publicUrl });
+  if (error) {
+    await bucket.remove([path]);
+    throw error;
+  }
+  await loadStories();
+}
+
 export async function deleteStory(story: Story) {
   try {
     await remove(story);

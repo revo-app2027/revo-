@@ -7,8 +7,9 @@ import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Overlays from '../components/overlays';
 import PersonAvatar from '../components/person-avatar';
+import Soundtrack from '../components/soundtrack';
 import { openComments, openUser, usePosts } from '../components/posts';
-import { confirmRemoveReel, focusReel, loadReels, pickVideo, Reel, toggleReelLike, toggleReelRepost, toggleReelSave, useReels } from '../components/reels-store';
+import { confirmRemoveReel, focusReel, loadReels, newReel, Reel, toggleReelLike, toggleReelRepost, toggleReelSave, useReels } from '../components/reels-store';
 import { useTab } from '../components/tabs-state';
 
 // الفيديو الظاهر بس هو اللي بيشتغل
@@ -25,7 +26,7 @@ function Player({ reel, width, height }: { reel: Reel; width: number; height: nu
   });
   const restart = () => { player.currentTime = reel.trim_start; player.play(); };
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (reel.overlays?.length) setTime(currentTime);
+    if (reel.overlays?.length || reel.audio?.length) setTime(currentTime);
     if (currentTime >= reel.trim_end - 0.03) restart();
   });
   useEventListener(player, 'playToEnd', restart);
@@ -40,6 +41,7 @@ function Player({ reel, width, height }: { reel: Reel; width: number; height: nu
     <Pressable style={StyleSheet.absoluteFill} onPress={toggle}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false}
         surfaceType="textureView" onFirstFrameRender={() => setReady(true)} />
+      <Soundtrack clips={reel.audio} time={time} playing={ready && !paused} speed={reel.speed} />
       <Overlays items={reel.overlays} time={time} width={width} height={height} />
       {!ready && <ActivityIndicator style={s.middle} size="large" color="#4FA3FF" />}
       {paused && <Ionicons style={s.middle} name="play" size={72} color="rgba(255,255,255,0.8)" />}
@@ -91,7 +93,7 @@ export default function Reels() {
             <View style={[s.empty, { height }]}>
               {loading
                 ? <ActivityIndicator size="large" color="#4FA3FF" />
-                : <Pressable style={s.emptyBox} onPress={pickVideo}>
+                : <Pressable style={s.emptyBox} onPress={newReel}>
                     <Ionicons name="videocam-outline" size={56} color="#6BA4FF" />
                     <Text style={s.emptyTitle}>لا توجد ريلز بعد</Text>
                     <Text style={s.muted}>اضغط لتنشر أول فيديو</Text>
@@ -138,7 +140,22 @@ export default function Reels() {
                     <PersonAvatar url={item.profiles?.avatar_url} size={38} />
                     <Text style={s.name}>{item.profiles?.username ?? 'مستخدم'}</Text>
                   </Pressable>
-                  {item.caption ? <Text style={s.caption} numberOfLines={3}>{item.caption}</Text> : null}
+                  {item.caption ? (
+                    <Text style={s.caption} numberOfLines={3}>
+                      {item.caption.split(/(#[^\s#]+)/).map((part, n) => (part.startsWith('#') ? <Text key={n} style={s.hash}>{part}</Text> : part))}
+                    </Text>
+                  ) : null}
+                  {item.tags?.length ? (
+                    <View style={s.tags}>
+                      {item.tags.map((t) => (
+                        <Pressable key={t.id} onPress={() => t.id !== me && openUser(t.id)}><Text style={s.hash}>@{t.name}</Text></Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                  <Text style={s.meta} numberOfLines={1}>
+                    {[`♫ ${item.audio_title || 'الصوت الأصلي'}`, item.location && `📍 ${item.location}`, item.ai && '✨ AI',
+                      item.audience === 'private' ? '🔒 أنا بس' : item.audience === 'followers' && '👥 للمتابعين'].filter(Boolean).join('   ')}
+                  </Text>
                 </View>
               </View>
             );
@@ -147,7 +164,7 @@ export default function Reels() {
       )}
       <View style={[s.header, { top: insets.top + 8 }]} pointerEvents="box-none">
         <Text style={s.title}>ريلز</Text>
-        <Pressable style={s.plus} onPress={pickVideo} accessibilityLabel="new reel">
+        <Pressable style={s.plus} onPress={newReel} accessibilityLabel="new reel">
           <Ionicons name="add" size={26} color="#FFFFFF" />
         </Pressable>
       </View>
@@ -170,6 +187,9 @@ const s = StyleSheet.create({
   who: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   name: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', ...shadow },
   caption: { color: '#FFFFFF', fontSize: 13.5, textAlign: 'right', ...shadow },
+  hash: { color: '#7FD4FF', fontWeight: '700', ...shadow },
+  tags: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  meta: { color: '#FFFFFF', fontSize: 12.5, textAlign: 'right', ...shadow },
   empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#050B18' },
   emptyBox: { alignItems: 'center', gap: 8, padding: 30 },
   emptyTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },

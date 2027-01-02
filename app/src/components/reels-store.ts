@@ -5,7 +5,10 @@ import { VideoThumbnail } from 'expo-video';
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { deleteDraft, hasDraft, readDraft } from './drafts';
 import { Overlay } from './overlays';
+import { Clip } from './soundtrack';
+import { addCoverStory } from './stories';
 
 export type Reel = {
   id: string;
@@ -20,13 +23,23 @@ export type Reel = {
   muted: boolean;
   profiles: { username: string | null; avatar_url: string | null } | null;
   overlays: Overlay[];
+  audio: Clip[];
+  audience: Audience;
+  location: string | null;
+  tags: Tag[];
+  ai: boolean;
+  audio_title: string | null;
   reel_likes: { user_id: string }[];
   reel_saves: { user_id: string }[];
   reel_reposts: { user_id: string }[];
   reel_comments: { count: number }[];
 };
-export type Draft = { uri: string; duration: number; mime: string };
-export type Edit = { start: number; end: number; speed: number; muted: boolean; overlays: Overlay[] };
+export type Audience = 'public' | 'followers' | 'private';
+export type Tag = { id: string; name: string };
+export type Meta = { caption: string; audience: Audience; location: string; tags: Tag[]; ai: boolean; audioTitle: string; story: boolean };
+export const emptyMeta: Meta = { caption: '', audience: 'public', location: '', tags: [], ai: false, audioTitle: '', story: false };
+export type Draft = { uri: string; duration: number; mime: string; saved?: { edit: Edit; meta: Meta } };
+export type Edit = { start: number; end: number; speed: number; muted: boolean; overlays: Overlay[]; audio: Clip[] };
 
 type State = { reels: Reel[]; me: string; loading: boolean; draft: Draft | null; focus: string };
 const empty: State = { reels: [], me: '', loading: false, draft: null, focus: '' };
@@ -54,7 +67,20 @@ export const focusReel = (id: string) => set({ focus: id });
 const MAX_BYTES = 50 * 1024 * 1024; // حد الملف بخطة Supabase المجانية
 const MAX_SECONDS = 180;
 
-export async function pickVideo() {
+export function newReel() {
+  if (!hasDraft()) return pickVideo();
+  Alert.alert('عندك مسودة', 'بدك تكمل عليها؟', [
+    { text: 'إلغاء', style: 'cancel' },
+    { text: 'فيديو جديد', onPress: () => { pickVideo(); } },
+    { text: 'المسودة', onPress: async () => {
+      const saved = await readDraft();
+      if (!saved) { deleteDraft(); return Alert.alert('', 'المسودة ما عادت موجودة'); }
+      set({ draft: { ...saved.draft, saved: { edit: saved.edit, meta: saved.meta } } });
+    } },
+  ]);
+}
+
+async function pickVideo() {
   try {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'] });
     if (result.canceled) return;
@@ -74,7 +100,7 @@ export async function loadReels() {
   set({ loading: true });
   const { data: auth } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('reels')
-    .select('id, user_id, video_url, cover_url, caption, duration, trim_start, trim_end, speed, muted, overlays, profiles!reels_user_id_fkey(username, avatar_url), reel_likes(user_id), reel_saves(user_id), reel_reposts(user_id), reel_comments(count)')
+    .select('id, user_id, video_url, cover_url, caption, duration, trim_start, trim_end, speed, muted, overlays, audio, audience, location, tags, ai, audio_title, profiles!reels_user_id_fkey(username, avatar_url), reel_likes(user_id), reel_saves(user_id), reel_reposts(user_id), reel_comments(count)')
     .order('created_at', { ascending: false }).limit(50);
   set({ loading: false, me: auth.session?.user.id ?? '', ...(data ? { reels: data as unknown as Reel[] } : {}) });
   if (error) Alert.alert('خطأ', error.message);
@@ -87,7 +113,7 @@ async function coverBytes(frame: VideoThumbnail) {
   return new File(saved.uri).bytes();
 }
 
-export async function publishReel(draft: Draft, edit: Edit, duration: number, caption: string, frame: VideoThumbnail | null) {
+export async function publishReel(draft: Draft, edit: Edit, duration: number, meta: Meta, frame: VideoThumbnail | null) {
   const { data: auth } = await supabase.auth.getSession();
   const id = auth.session?.user.id;
   if (!id) throw new Error('سجل الدخول من جديد');
@@ -95,32 +121,56 @@ export async function publishReel(draft: Draft, edit: Edit, duration: number, ca
   if (profile.error) throw profile.error;
 
   const bucket = supabase.storage.from('reels');
-  const name = `${id}/${Date.now()}`;
-  const path = `${name}.${draft.mime === 'video/quicktime' ? 'mov' : draft.mime === 'video/webm' ? 'webm' : 'mp4'}`;
-  const upload = await bucket.upload(path, await new File(draft.uri).bytes(), { contentType: draft.mime });
-  if (upload.error) throw upload.error;
+  const name = `${id}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const uploaded: string[] = [];
+  const upload = async (path: string, bytes: Uint8Array, contentType: string) => {
+    const { error } = await bucket.upload(path, bytes, { contentType });
+    if (error) throw error;
+    uploaded.push(path);
+    return bucket.getPublicUrl(path).data.publicUrl;
+  };
 
-  const uploaded = [path];
-  let cover: string | null = null;
   try {
-    if (frame) {
-      const result = await bucket.upload(`${name}.jpg`, await coverBytes(frame), { contentType: 'image/jpeg' });
-      if (!result.error) { uploaded.push(`${name}.jpg`); cover = bucket.getPublicUrl(`${name}.jpg`).data.publicUrl; }
-    }
-  } catch {
-    // الغلاف اختياري، الريل بينتشر بدونه
-  }
+    const extension = draft.mime === 'video/quicktime' ? 'mov' : draft.mime === 'video/webm' ? 'webm' : 'mp4';
+    const video = await upload(`${name}.${extension}`, await new File(draft.uri).bytes(), draft.mime);
 
-  const { error } = await supabase.from('reels').insert({
-    video_url: bucket.getPublicUrl(path).data.publicUrl,
-    cover_url: cover,
-    caption: caption.trim() || null,
-    duration, trim_start: edit.start, trim_end: edit.end, speed: edit.speed, muted: edit.muted, overlays: edit.overlays,
-  });
-  if (error) {
-    await bucket.remove(uploaded);
-    throw error;
+    let cover: string | null = null;
+    let bytes: Uint8Array | null = null;
+    try {
+      if (frame) {
+        bytes = await coverBytes(frame);
+        cover = await upload(`${name}.jpg`, bytes, 'image/jpeg');
+      }
+    } catch {
+      // الغلاف اختياري، الريل بينتشر بدونه
+    }
+
+    const audio: Clip[] = [];
+    for (const clip of edit.audio) {
+      const type = clip.url.match(/\.(\w{2,5})$/)?.[1] ?? 'm4a';
+      audio.push({ ...clip, url: await upload(`${name}-${clip.id}.${type}`, await new File(clip.url).bytes(), clip.mime) });
+    }
+
+    const { error } = await supabase.from('reels').insert({
+      video_url: video,
+      cover_url: cover,
+      caption: meta.caption.trim() || null,
+      location: meta.location.trim() || null,
+      audio_title: meta.audioTitle.trim() || null,
+      audience: meta.audience, tags: meta.tags, ai: meta.ai, audio,
+      duration, trim_start: edit.start, trim_end: edit.end, speed: edit.speed, muted: edit.muted, overlays: edit.overlays,
+    });
+    if (error) throw error;
+
+    if (meta.story && meta.audience === 'public' && bytes) {
+      // الريل انتشر، فإذا فشلت القصة ما منرجع ننشره
+      await addCoverStory(bytes).catch(() => Alert.alert('', 'انتشر الريل بس ما انضاف للقصة'));
+    }
+  } catch (e) {
+    if (uploaded.length) await bucket.remove(uploaded);
+    throw e;
   }
+  if (draft.saved) deleteDraft();
   await loadReels();
 }
 
@@ -164,7 +214,7 @@ export const toggleReelRepost = (reel: Reel) => toggle('reel_reposts', reel);
 async function remove(reel: Reel) {
   const { error } = await supabase.from('reels').delete().eq('id', reel.id);
   if (error) return Alert.alert('خطأ', error.message);
-  const paths = [reel.video_url, reel.cover_url].map((url) => url?.split('/public/reels/')[1]).filter(Boolean) as string[];
+  const paths = [reel.video_url, reel.cover_url, ...(reel.audio ?? []).map((clip) => clip.url)].map((url) => url?.split('/public/reels/')[1]).filter(Boolean) as string[];
   await supabase.storage.from('reels').remove(paths);
   set({ reels: state.reels.filter((r) => r.id !== reel.id) });
 }

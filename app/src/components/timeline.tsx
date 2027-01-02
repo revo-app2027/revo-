@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Overlay } from './overlays';
 import { Edit } from './reels-store';
+import { Clip } from './soundtrack';
 
 export const PPS = 27; // عرض الثانية بالخط الزمني
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -26,8 +27,8 @@ function useDrag(handlers: Move) {
 }
 
 // شريط النص: بينسحب كله، أو من طرفيه ليطول ويقصر
-function Bar({ item, left, selected, duration, onSelect, onHold, onChange }: {
-  item: Overlay; left: number; selected: boolean; duration: number;
+function Bar({ item, left, selected, duration, fixed, onSelect, onHold, onChange }: {
+  item: Pick<Overlay, 'id' | 'text' | 'start' | 'end'>; fixed?: boolean; left: number; selected: boolean; duration: number;
   onSelect: () => void; onHold: () => void; onChange: (start: number, end: number, done: boolean) => void;
 }) {
   const first = useRef({ start: item.start, end: item.end });
@@ -36,7 +37,8 @@ function Bar({ item, left, selected, duration, onSelect, onHold, onChange }: {
     const { start, end } = first.current;
     if (side === 'start') return [clamp(start + by, 0, end - 0.5), end];
     if (side === 'end') return [start, clamp(end + by, start + 0.5, duration)];
-    const shift = clamp(by, -start, duration - end);
+    // الصوت طوله ثابت وبس بينتقل
+    const shift = clamp(by, -start, fixed ? duration - 0.5 - start : duration - end);
     return [start + shift, end + shift];
   };
   const handlers = (side: 'start' | 'end' | 'all'): Move => ({
@@ -51,10 +53,10 @@ function Bar({ item, left, selected, duration, onSelect, onHold, onChange }: {
 
   return (
     <>
-      <View {...body} style={[s.bar, { left, width }, selected && s.barOn]} accessibilityLabel={'bar ' + item.text}>
+      <View {...body} style={[s.bar, fixed && s.sound, { left, width }, selected && s.barOn]} accessibilityLabel={'bar ' + item.text}>
         <Text style={s.barText} numberOfLines={1}>{item.text}</Text>
       </View>
-      {selected && (
+      {selected && !fixed && (
         <>
           <View {...head} style={[s.grab, { left: left - 28 }]} accessibilityLabel="text start">
             <View style={[s.knob, s.knobStart]}><View style={s.grip} /></View>
@@ -90,10 +92,11 @@ type Props = {
   onCommit: (edit: Edit) => void;
   onSelect: (id: number) => void;
   onText: () => void;
+  onMusic: () => void;
   onSoon: () => void;
 };
 
-export default function Timeline({ edit: saved, duration, time, selected, frames, onPause, onSeek, onCommit, onSelect, onText, onSoon }: Props) {
+export default function Timeline({ edit: saved, duration, time, selected, frames, onPause, onSeek, onCommit, onSelect, onText, onMusic, onSoon }: Props) {
   const [width, setWidth] = useState(0);
   // أثناء السحب الخط الزمني بيوقف بمحله
   const [held, setHeld] = useState<{ edit: Edit; at: number } | null>(null);
@@ -139,6 +142,14 @@ export default function Timeline({ edit: saved, duration, time, selected, frames
     if (old && (old.start !== start || old.end !== end)) { onCommit(next); onSelect(id); }
   };
 
+  const clipEnd = (clip: Clip) => clip.start + clip.length * saved.speed;
+  const moveClip = (id: number) => (start: number, _end: number, done: boolean) => {
+    const next = { ...saved, audio: saved.audio.map((c) => (c.id === id ? { ...c, start } : c)) };
+    if (!done) return setHeld((h) => h && { ...h, edit: next });
+    setHeld(null);
+    if (saved.audio.find((c) => c.id === id)?.start !== start) { onCommit(next); onSelect(id); }
+  };
+
   // أقصى شي 3 أسطر، وسطر النص المختار دايماً منهم
   const rows = lanes(saved.overlays);
   const chosenRow = rows.findIndex((r) => r.some((o) => o.id === selected));
@@ -169,9 +180,21 @@ export default function Timeline({ edit: saved, duration, time, selected, frames
           <Ionicons name="add" size={22} color="#FFFFFF" />
         </Pressable>
       </View>
-      <Pressable style={s.lane} onPress={onSoon}>
-        <Text style={s.laneText}>+   إضافة مقطع صوتي  ♫</Text>
-      </Pressable>
+      {saved.audio.length === 0 && (
+        <Pressable style={s.lane} onPress={onMusic}>
+          <Text style={s.laneText}>+   إضافة مقطع صوتي  ♫</Text>
+        </Pressable>
+      )}
+      {saved.audio.map((original) => {
+        const clip = edit.audio.find((c) => c.id === original.id) ?? original;
+        const item = { id: clip.id, text: (clip.kind === 'voice' ? '🎙 ' : '♫ ') + clip.name, start: clip.start, end: clipEnd(clip) };
+        return (
+          <View key={clip.id} style={s.lane}>
+            <Bar item={item} fixed left={x + clip.start * PPS} selected={clip.id === selected} duration={duration}
+              onSelect={() => onSelect(clip.id)} onHold={hold} onChange={moveClip(clip.id)} />
+          </View>
+        );
+      })}
       {visible.length === 0 && (
         <Pressable style={s.lane} onPress={onText}>
           <Text style={s.laneText}>+   إضافة نص  T</Text>
@@ -205,6 +228,7 @@ const s = StyleSheet.create({
   lane: { height: 34, marginTop: 5, backgroundColor: '#0D1421', justifyContent: 'center', alignItems: 'center' },
   laneText: { color: '#4FA3FF', fontSize: 13 },
   bar: { position: 'absolute', left: 0, top: 2, height: 30, borderRadius: 7, backgroundColor: '#2552A8', justifyContent: 'center', paddingHorizontal: 8 },
+  sound: { backgroundColor: '#0E7C86' },
   barOn: { backgroundColor: '#1C73FF', borderWidth: 2, borderColor: '#7FD4FF' },
   barText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', textAlign: 'left' },
   grab: { position: 'absolute', top: 0, width: 36, height: 34, paddingHorizontal: 8, justifyContent: 'center' },

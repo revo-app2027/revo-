@@ -1,14 +1,19 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEventListener } from 'expo';
+import * as DocumentPicker from 'expo-document-picker';
 import { useVideoPlayer, VideoThumbnail, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { writeDraft } from './drafts';
 import Overlays, { Overlay } from './overlays';
-import { closeDraft, Draft, Edit, publishReel, useReels } from './reels-store';
+import { closeDraft, Draft, Edit, emptyMeta, Meta, publishReel, useReels } from './reels-store';
+import ShareScreen from './share-screen';
+import Soundtrack, { audioLength, Clip } from './soundtrack';
 import { go } from './tabs-state';
 import TextEditor, { newText, TextDraft } from './text-editor';
 import Timeline, { PPS } from './timeline';
+import VoiceRecorder from './voice-recorder';
 
 const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -24,7 +29,7 @@ export default function VideoEditor() {
 function Editor({ draft }: { draft: Draft }) {
   const [duration, setDuration] = useState(draft.duration);
   const [history, setHistory] = useState<{ past: Edit[]; now: Edit; future: Edit[] }>(
-    { past: [], now: { start: 0, end: draft.duration, speed: 1, muted: false, overlays: [] }, future: [] });
+    { past: [], now: draft.saved?.edit ?? { start: 0, end: draft.duration, speed: 1, muted: false, overlays: [], audio: [] }, future: [] });
   const [mode, setMode] = useState<'first' | 'edit'>('first');
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -32,7 +37,11 @@ function Editor({ draft }: { draft: Draft }) {
   const [area, setArea] = useState({ width: 0, height: 0 });
   const [panel, setPanel] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [caption, setCaption] = useState('');
+  const [meta, setMeta] = useState<Meta>(draft.saved?.meta ?? emptyMeta);
+  const [cover, setCover] = useState(-1);
+  const [recording, setRecording] = useState(false);
+  const [recordAt, setRecordAt] = useState(0);
+  const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(0);
   const [writing, setWriting] = useState<TextDraft | null>(null);
@@ -70,9 +79,9 @@ function Editor({ draft }: { draft: Draft }) {
   });
 
   useEffect(() => {
-    player.muted = edit.muted;
+    player.muted = edit.muted || live;
     player.playbackRate = edit.speed;
-  }, [player, edit.muted, edit.speed]);
+  }, [player, edit.muted, edit.speed, live]);
 
   const commit = (next: Edit) => setHistory((h) => ({ past: [...h.past, h.now], now: next, future: [] }));
   const undo = () => setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] } : h));
@@ -132,6 +141,56 @@ function Editor({ draft }: { draft: Draft }) {
     setSelected(id);
   }
 
+  const chosenClip = edit.audio.find((c) => c.id === selected);
+
+  function addClip(clip: Omit<Clip, 'id'>) {
+    const id = Date.now();
+    commit({ ...edit, audio: [...edit.audio, { id, ...clip }] });
+    setSelected(id);
+    setPanel(false);
+  }
+
+  function room() {
+    if (edit.audio.length < 3) return true;
+    Alert.alert('', 'الحد 3 مقاطع صوتية');
+    return false;
+  }
+
+  async function music() {
+    if (!room()) return;
+    player.pause();
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const file = result.assets[0];
+      if ((file.size ?? 0) > 10 * 1024 * 1024) return Alert.alert('الملف كبير', 'الحد 10 ميغا');
+      const length = await audioLength(file.uri);
+      if (!length) return Alert.alert('', 'ما قدرت أقرأ هالملف الصوتي');
+      addClip({ url: file.uri, length, start: edit.start, kind: 'music', name: file.name.replace(/\.\w+$/, '').slice(0, 40), mime: file.mimeType ?? 'audio/mpeg' });
+    } catch (e: any) {
+      Alert.alert('خطأ', e.message);
+    }
+  }
+
+  function voice() {
+    if (!room()) return;
+    player.pause();
+    const from = time >= edit.end - 0.5 ? edit.start : Math.max(time, edit.start);
+    seek(from);
+    setRecordAt(from);
+    setSelected(0);
+    setPanel(false);
+    setRecording(true);
+  }
+
+  function recorded(url: string | null, length: number) {
+    setLive(false);
+    setRecording(false);
+    player.pause();
+    seek(recordAt);
+    if (url) addClip({ url, length, start: recordAt, kind: 'voice', name: 'تعليق صوتي', mime: 'audio/mp4' });
+  }
+
   function toggle() {
     if (playing) return player.pause();
     if (time < edit.start || time >= edit.end - 0.1) seek(edit.start);
@@ -144,10 +203,11 @@ function Editor({ draft }: { draft: Draft }) {
     player.pause();
   }
 
-  const share = () => { player.pause(); setSelected(0); setSharing(true); };
+  const share = () => { player.pause(); setSelected(0); setRecording(false); setSharing(true); };
 
   const leave = () => {
-    if (busy) return;
+    if (busy || live) return;
+    if (recording) return setRecording(false);
     if (writing) return setWriting(null);
     if (picking) return setPicking(false);
     if (sharing) return setSharing(false);
@@ -158,14 +218,27 @@ function Editor({ draft }: { draft: Draft }) {
     ]);
   };
 
+  const coverIndex = cover >= 0 ? cover : duration ? Math.min(frames.length - 1, Math.floor((edit.start / duration) * frames.length)) : 0;
+
   async function send() {
     setBusy(true);
     player.pause();
     try {
-      const index = duration ? Math.floor((edit.start / duration) * frames.length) : 0;
-      await publishReel(draft, edit, duration, caption, frames[index] ?? null);
+      await publishReel(draft, edit, duration, meta, frames[coverIndex] ?? null);
       closeDraft();
       go('reels');
+    } catch (e: any) {
+      Alert.alert('خطأ', e.message);
+      setBusy(false);
+    }
+  }
+
+  async function keep() {
+    setBusy(true);
+    try {
+      await writeDraft(draft, edit, meta);
+      closeDraft();
+      Alert.alert('انحفظت المسودة', 'بتلاقيها لما تضغط + بصفحة الريلز');
     } catch (e: any) {
       Alert.alert('خطأ', e.message);
       setBusy(false);
@@ -175,14 +248,16 @@ function Editor({ draft }: { draft: Draft }) {
   const openStickers = () => { player.pause(); setPicking(true); };
 
   const firstTools: Tool[] = [
-    { label: 'مقطع\nصوتي', icon: 'music-note-plus', press: soon },
+    { label: 'مقطع\nصوتي', icon: 'music-note-plus', press: music },
     { label: 'نص', icon: 'format-letter-case', press: () => write() },
-    { label: 'التعليق\nالصوتي', icon: 'microphone-outline', press: soon },
+    { label: 'التعليق\nالصوتي', icon: 'microphone-outline', press: voice },
     { label: 'الشروح\nالتوضيحية', icon: 'closed-caption-outline', press: soon },
     { label: 'ملصقات', icon: 'sticker-emoji', press: openStickers },
     { label: 'تراكب', icon: 'picture-in-picture-bottom-right', press: soon },
   ];
-  const editTools: Tool[] = chosen
+  const editTools: Tool[] = chosenClip
+    ? [{ label: 'حذف', icon: 'trash-can-outline', press: () => { commit({ ...edit, audio: edit.audio.filter((c) => c.id !== selected) }); setSelected(0); } }]
+    : chosen
     ? [
       { label: 'حذف', icon: 'trash-can-outline', press: remove },
       { label: 'تعديل', icon: 'pencil-outline', press: () => write(chosen.id), off: chosen.sticker },
@@ -194,7 +269,8 @@ function Editor({ draft }: { draft: Draft }) {
       { label: 'نص', icon: 'format-letter-case', press: () => write() },
       { label: 'ملصقات', icon: 'sticker-emoji', press: openStickers },
       { label: 'تعديلات', icon: 'tune-variant', press: () => setPanel(!panel), on: panel },
-      { label: 'صوت', icon: 'microphone-outline', press: soon },
+      { label: 'مقطع صوتي', icon: 'music-note-plus', press: music },
+      { label: 'تعليق صوتي', icon: 'microphone-outline', press: voice },
       { label: 'الفلاتر', icon: 'circle-multiple-outline', press: soon },
       { label: 'تأثيرات', icon: 'auto-fix', press: soon },
     ];
@@ -279,9 +355,9 @@ function Editor({ draft }: { draft: Draft }) {
 
             <Timeline edit={edit} duration={duration} time={time} selected={selected} frames={frames}
               onPause={() => player.pause()} onSeek={seek} onCommit={commit} onSelect={(id) => { setSelected(id); setPanel(false); }}
-              onText={() => write()} onSoon={soon} />
+              onText={() => write()} onMusic={music} onSoon={soon} />
 
-            {panel && !chosen && (
+            {panel && !chosen && !chosenClip && (
               <View style={s.panel}>
                 {[0.5, 1, 1.5, 2].map((speed) => (
                   <Pressable key={speed} style={[s.chip, edit.speed === speed && s.chipOn]} onPress={() => edit.speed !== speed && commit({ ...edit, speed })}>
@@ -298,13 +374,21 @@ function Editor({ draft }: { draft: Draft }) {
               <ScrollView horizontal style={s.toolbar} contentContainerStyle={s.tools} showsHorizontalScrollIndicator={false}>
                 {editTools.map(toolButton)}
               </ScrollView>
-              {chosen && (
+              {(chosen || chosenClip) && (
                 <Pressable style={s.backTool} onPress={() => setSelected(0)} accessibilityLabel="unselect">
                   <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
                 </Pressable>
               )}
             </View>
           </>
+        )}
+
+        <Soundtrack clips={edit.audio} time={time} playing={playing && !live} speed={edit.speed} />
+
+        {recording && (
+          <VoiceRecorder maxSeconds={Math.max(1, (edit.end - recordAt) / edit.speed)}
+            onStart={() => { setLive(true); player.currentTime = recordAt; player.play(); }}
+            onDone={recorded} onClose={() => setRecording(false)} />
         )}
 
         {writing && <TextEditor draft={writing} stageWidth={stageWidth} onChange={setWriting} onDone={finishWriting} />}
@@ -323,18 +407,8 @@ function Editor({ draft }: { draft: Draft }) {
         )}
 
         {sharing && (
-          <KeyboardAvoidingView behavior="padding" style={s.shade}>
-            <View style={s.sheet}>
-              <Text style={s.title}>نشر الريل</Text>
-              <TextInput style={s.input} placeholder="اكتب وصف..." placeholderTextColor="#A3ADC2" multiline maxLength={500} value={caption} onChangeText={setCaption} editable={!busy} />
-              <Pressable style={s.publish} onPress={send} disabled={busy}>
-                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.publishText}>نشر</Text>}
-              </Pressable>
-              {busy
-                ? <Text style={s.note}>عم يترفع الفيديو... لا تسكر التطبيق</Text>
-                : <Pressable onPress={() => setSharing(false)}><Text style={s.note}>رجوع للتعديل</Text></Pressable>}
-            </View>
-          </KeyboardAvoidingView>
+          <ShareScreen meta={meta} onChange={setMeta} frames={frames} cover={coverIndex} onCover={setCover} busy={busy}
+            onBack={() => { setSharing(false); setMode('first'); player.play(); }} onDraft={keep} onShare={send} />
         )}
       </SafeAreaView>
     </Modal>
@@ -346,7 +420,6 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 6 },
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(16,26,46,0.85)', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 10px #1C73FF55' },
   close: { position: 'absolute', top: 48, right: 14 },
-  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', textAlign: 'center' },
   stage: { flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center', marginVertical: 4 },
   preview: { borderRadius: 16, borderWidth: 1.5, borderColor: '#1C73FF', overflow: 'hidden', backgroundColor: '#000000', boxShadow: '0 0 16px #1C73FF66' },
   up: { alignSelf: 'center', paddingHorizontal: 20 },
@@ -376,8 +449,5 @@ const s = StyleSheet.create({
   sheet: { backgroundColor: '#0D1421', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1.5, borderColor: '#1C73FF', padding: 18, gap: 12 },
   stickers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
   sticker: { fontSize: 38 },
-  input: { minHeight: 80, backgroundColor: '#050B18', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2B3B5C', padding: 14, textAlign: 'right', textAlignVertical: 'top' },
-  publish: { height: 50, borderRadius: 14, backgroundColor: '#1C73FF', alignItems: 'center', justifyContent: 'center' },
   publishText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  note: { color: '#A3ADC2', fontSize: 12.5, textAlign: 'center' },
 });
