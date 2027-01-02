@@ -67,7 +67,7 @@ async function toggle(table: 'likes' | 'saves' | 'reposts', post: Post) {
     const { error } = on
       ? await supabase.from(table).delete().eq('post_id', post.id).eq('user_id', me)
       : await supabase.from(table).insert({ post_id: post.id });
-    if (error) throw error;
+    if (error && error.code !== '23505') throw error;
   } catch (e: any) {
     apply(on);
     Alert.alert('خطأ', e.message);
@@ -107,7 +107,7 @@ export async function toggleFollow(id: string) {
     const { error } = on
       ? await supabase.from('follows').delete().eq('follower_id', me).eq('following_id', id)
       : await supabase.from('follows').insert({ following_id: id });
-    if (error) throw error;
+    if (error && error.code !== '23505') throw error;
   } catch (e: any) {
     apply(on);
     Alert.alert('خطأ', e.message);

@@ -148,7 +148,7 @@ async function toggle(table: 'reel_likes' | 'reel_saves' | 'reel_reposts', reel:
     const { error } = on
       ? await supabase.from(table).delete().eq('reel_id', reel.id).eq('user_id', me)
       : await supabase.from(table).insert({ reel_id: reel.id });
-    if (error) throw error;
+    if (error && error.code !== '23505') throw error;
   } catch (e: any) {
     apply(on);
     Alert.alert('خطأ', e.message);
