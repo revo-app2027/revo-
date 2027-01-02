@@ -7,6 +7,7 @@ import Avatar from '../components/avatar';
 import Header from '../components/header';
 import { confirmRemove, openNewPost, Post, toggleRepost, toggleSave, usePosts } from '../components/posts';
 import { ratio } from '../components/ratio';
+import { focusReel, loadReels, useReels } from '../components/reels-store';
 import { go, useTab } from '../components/tabs-state';
 import { img } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -37,6 +38,8 @@ export default function Profile() {
   const tab = useTab();
   const { posts, me, following, followers } = usePosts();
   const mine = posts.filter((post) => post.user_id === me);
+  const { reels } = useReels();
+  const myReels = reels.filter((reel) => reel.user_id === me);
   const [viewing, setViewing] = useState<Post | null>(null);
   const lists = [
     mine,
@@ -46,6 +49,9 @@ export default function Profile() {
   ];
   const list = lists[section];
   const shown = list.find((post) => post.id === viewing?.id);
+
+  useEffect(() => { if (tab === 'profile' && section === 1) loadReels(); }, [tab, section]);
+  const openReel = (id: string) => { focusReel(id); go('reels'); };
 
   useEffect(() => {
     if (editing) return;
@@ -164,7 +170,16 @@ export default function Profile() {
           ))}
         </View>
 
-        {list.length > 0 ? (
+        {section === 1 && myReels.length > 0 ? (
+          <View style={s.grid}>
+            {myReels.map((reel) => (
+              <Pressable key={reel.id} style={[s.cell, { aspectRatio: 9 / 16 }]} onPress={() => openReel(reel.id)}>
+                <Image source={{ uri: reel.cover_url ?? undefined }} style={[s.thumb, { backgroundColor: '#0D1421' }]} />
+                <Ionicons name="play" size={18} color="#FFFFFF" style={{ position: 'absolute', bottom: 6, left: 6 }} />
+              </Pressable>
+            ))}
+          </View>
+        ) : list.length > 0 ? (
           <View style={s.grid}>
             {list.map((post) => (
               <Pressable key={post.id} style={s.cell} onPress={() => setViewing(post)}>
@@ -173,7 +188,7 @@ export default function Profile() {
             ))}
           </View>
         ) : (
-          <Pressable style={s.empty} onPress={section === 0 ? openNewPost : soon}>
+          <Pressable style={s.empty} onPress={section === 0 ? openNewPost : section === 1 ? () => go('reels') : soon}>
             <Pic uri={img.camera} size={52} color="#6BA4FF" />
             <Text style={s.emptyTitle}>{emptyText[section]}</Text>
             {section === 0 && <Text style={s.muted}>انقر على + لنشر أول صورة</Text>}

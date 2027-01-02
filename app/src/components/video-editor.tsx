@@ -1,0 +1,321 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useEventListener } from 'expo';
+import { Image } from 'expo-image';
+import { useVideoPlayer, VideoThumbnail, VideoView } from 'expo-video';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { closeDraft, Draft, Edit, publishReel, useReels } from './reels-store';
+import { go } from './tabs-state';
+
+const PPS = 27; // عرض الثانية بالخط الزمني
+const BLUE = '#1C73FF';
+const LIGHT = '#4FA3FF';
+const soon = () => Alert.alert('قريباً', 'هذه الميزة قيد العمل');
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+const tools = [
+  ['مؤثرات\nصوتية', 'music'], ['نص', 'format-letter-case'], ['صوت', 'microphone-outline'], ['الشروح', 'closed-caption-outline'],
+  ['تراكيب', 'dice-multiple-outline'], ['ملصقات', 'sticker-emoji'], ['تأثيرات', 'auto-fix'], ['الفلاتر', 'circle-multiple-outline'], ['تعديلات', 'tune-variant'],
+] as const;
+
+export default function VideoEditor() {
+  const { draft } = useReels();
+  return draft ? <Editor key={draft.uri} draft={draft} /> : null;
+}
+
+function Editor({ draft }: { draft: Draft }) {
+  const [duration, setDuration] = useState(draft.duration);
+  const [history, setHistory] = useState<{ past: Edit[]; now: Edit; future: Edit[] }>(
+    { past: [], now: { start: 0, end: draft.duration, speed: 1, muted: false }, future: [] });
+  const [dragging, setDragging] = useState<{ edit: Edit; at: number } | null>(null);
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [frames, setFrames] = useState<VideoThumbnail[]>([]);
+  const [width, setWidth] = useState(0);
+  const [box, setBox] = useState(0);
+  const [panel, setPanel] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [busy, setBusy] = useState(false);
+  const edit = dragging?.edit ?? history.now;
+
+  const player = useVideoPlayer(draft.uri, (p) => {
+    p.timeUpdateEventInterval = 0.05;
+    p.play();
+  });
+
+  const seek = (t: number) => { player.currentTime = t; setTime(t); };
+
+  useEventListener(player, 'playingChange', ({ isPlaying }) => setPlaying(isPlaying));
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (dragging) return;
+    if (player.playing && edit.end && currentTime >= edit.end - 0.03) { player.currentTime = edit.start; player.play(); }
+    setTime(currentTime);
+  });
+  useEventListener(player, 'playToEnd', () => { seek(edit.start); player.play(); });
+  useEventListener(player, 'sourceLoad', async ({ duration: length }) => {
+    if (!length) return;
+    setDuration(length);
+    // لو الهاتف ما أعطى المدة وقت الاختيار
+    setHistory((h) => (h.now.end ? h : { ...h, now: { ...h.now, end: length } }));
+    const count = clamp(Math.ceil((length * PPS) / 36), 1, 30);
+    try {
+      setFrames(await player.generateThumbnailsAsync(
+        Array.from({ length: count }, (_, i) => (i * length) / count), { maxWidth: 240 }));
+    } catch {
+      // الخط الزمني بيشتغل حتى بدون صور
+    }
+  });
+
+  useEffect(() => {
+    player.muted = edit.muted;
+    player.playbackRate = edit.speed;
+  }, [player, edit.muted, edit.speed]);
+
+  const commit = (next: Edit) => setHistory((h) => ({ past: [...h.past, h.now], now: next, future: [] }));
+  const undo = () => setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] } : h));
+  const redo = () => setHistory((h) => (h.future.length ? { past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1) } : h));
+
+  function toggle() {
+    if (playing) return player.pause();
+    if (time < edit.start || time >= edit.end - 0.1) seek(edit.start);
+    player.play();
+  }
+
+  // أحدث القيم لأوامر السحب
+  const live = useRef({ time, edit, duration, player, commit });
+  useEffect(() => { live.current = { time, edit, duration, player, commit }; });
+
+  const [scrub] = useState(() => {
+    let from = 0;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => { from = live.current.time; live.current.player.pause(); },
+      onPanResponderMove: (_, g) => {
+        const t = clamp(from - g.dx / PPS, 0, live.current.duration);
+        live.current.player.currentTime = t;
+        setTime(t);
+      },
+    });
+  });
+
+  const [handles] = useState(() => (['start', 'end'] as const).map((side) => {
+    let first: Edit;
+    let next: Edit;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        first = next = live.current.edit;
+        live.current.player.pause();
+        setDragging({ edit: first, at: live.current.time });
+      },
+      onPanResponderMove: (_, g) => {
+        const value = side === 'start'
+          ? clamp(first.start + g.dx / PPS, 0, first.end - 1)
+          : clamp(first.end + g.dx / PPS, first.start + 1, live.current.duration);
+        next = { ...first, [side]: value };
+        live.current.player.currentTime = value;
+        setDragging((d) => d && { ...d, edit: next });
+      },
+      onPanResponderRelease: () => {
+        setDragging(null);
+        if (next[side] !== first[side]) live.current.commit(next);
+        live.current.player.currentTime = next[side];
+        setTime(next[side]);
+      },
+    });
+  }));
+
+  const leave = () => {
+    if (busy) return;
+    if (sharing) return setSharing(false);
+    Alert.alert('تجاهل الفيديو؟', 'رح تخسر التعديلات', [
+      { text: 'متابعة التعديل', style: 'cancel' },
+      { text: 'تجاهل', style: 'destructive', onPress: closeDraft },
+    ]);
+  };
+
+  async function send() {
+    setBusy(true);
+    player.pause();
+    try {
+      const index = duration ? Math.floor((edit.start / duration) * frames.length) : 0;
+      await publishReel(draft, edit, duration, caption, frames[index] ?? null);
+      closeDraft();
+      go('reels');
+    } catch (e: any) {
+      Alert.alert('خطأ', e.message);
+      setBusy(false);
+    }
+  }
+
+  const head = dragging?.at ?? time;
+  const x = width / 2 - head * PPS; // موضع بداية الفيديو على الشاشة
+  const total = duration * PPS;
+  const marks = Array.from({ length: Math.floor(duration) + 4 }, (_, i) => i);
+
+  return (
+    <Modal visible animationType="slide" onRequestClose={leave}>
+      <SafeAreaView style={s.screen}>
+        <View style={s.top}>
+          <Pressable style={s.round} onPress={leave} accessibilityLabel="back">
+            <Ionicons name="arrow-forward" size={24} color="#FFFFFF" />
+          </Pressable>
+          <Text style={s.title}>✨ REVO | محرر الفيديو</Text>
+          <Pressable style={s.round} onPress={() => { player.pause(); setSharing(true); }} accessibilityLabel="done">
+            <Ionicons name="checkmark" size={26} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
+        <View style={s.stage} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+          {box > 0 && (
+            <Pressable style={[s.preview, { height: box, width: (box * 9) / 16 }]} onPress={toggle}>
+              <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} surfaceType="textureView" />
+            </Pressable>
+          )}
+        </View>
+        <Text style={s.clock}>
+          {clock(clamp(time - edit.start, 0, edit.end - edit.start))}
+          <Text style={s.dim}> / {clock(edit.end - edit.start)}</Text>
+        </Text>
+
+        <View style={s.controls}>
+          <View style={s.history}>
+            <Pressable style={[s.small, !history.past.length && s.off]} onPress={undo} accessibilityLabel="undo">
+              <Ionicons name="arrow-undo" size={20} color="#FFFFFF" />
+            </Pressable>
+            <Pressable style={[s.small, !history.future.length && s.off]} onPress={redo} accessibilityLabel="redo">
+              <Ionicons name="arrow-redo" size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
+          <Pressable style={s.play} onPress={toggle} accessibilityLabel="play">
+            <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
+        <View style={s.timeline} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...scrub.panHandlers}>
+          <View style={s.ruler}>
+            {marks.map((i) => (
+              <Text key={i} style={[s.mark, { left: x + i * PPS - 16 }]}>{i % 2 ? `${i}s` : '•'}</Text>
+            ))}
+          </View>
+          <View style={s.track}>
+            <View style={[s.strip, { left: x, width: total }]}>
+              {frames.map((frame, i) => <Image key={i} source={frame} style={{ width: total / frames.length, height: '100%' }} contentFit="cover" />)}
+              <View style={[s.cut, { left: 0, width: edit.start * PPS }]} />
+              <View style={[s.cut, { left: edit.end * PPS, right: 0 }]} />
+            </View>
+            <View pointerEvents="none" style={[s.selection, { left: x + edit.start * PPS, width: (edit.end - edit.start) * PPS }]} />
+            {handles.map((handle, i) => (
+              <View key={i} {...handle.panHandlers} accessibilityLabel={i ? 'trim end' : 'trim start'}
+                style={[s.grab, { left: x + (i ? edit.end : edit.start) * PPS - (i ? 8 : 28) }]}>
+                <View style={[s.handle, { alignSelf: i ? 'flex-start' : 'flex-end' }]}><View style={s.grip} /></View>
+              </View>
+            ))}
+            <Pressable style={s.add} onPress={soon} accessibilityLabel="add clip">
+              <Ionicons name="add" size={22} color="#FFFFFF" />
+            </Pressable>
+          </View>
+          <Pressable style={s.lane} onPress={soon}>
+            <Text style={s.laneText}>+   إضافة مقطع صوتي  ♫</Text>
+          </Pressable>
+          <Pressable style={s.lane} onPress={soon}>
+            <Text style={s.laneText}>+   إضافة نص  T</Text>
+          </Pressable>
+          <View pointerEvents="none" style={[s.playhead, { left: width / 2 - 1 }]} />
+        </View>
+
+        {panel && (
+          <View style={s.panel}>
+            {[0.5, 1, 1.5, 2].map((speed) => (
+              <Pressable key={speed} style={[s.chip, edit.speed === speed && s.chipOn]} onPress={() => edit.speed !== speed && commit({ ...edit, speed })}>
+                <Text style={s.chipText}>{speed}x</Text>
+              </Pressable>
+            ))}
+            <Pressable style={[s.chip, edit.muted && s.chipOn]} onPress={() => commit({ ...edit, muted: !edit.muted })} accessibilityLabel="mute">
+              <Ionicons name={edit.muted ? 'volume-mute' : 'volume-high'} size={18} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        )}
+
+        <ScrollView horizontal style={s.toolbar} contentContainerStyle={s.tools} showsHorizontalScrollIndicator={false}>
+          {tools.map(([label, icon], i) => {
+            const adjust = i === tools.length - 1;
+            return (
+              <Pressable key={icon} style={s.tool} onPress={adjust ? () => setPanel(!panel) : soon}>
+                <View style={[s.toolIcon, adjust && panel && s.chipOn]}>
+                  <MaterialCommunityIcons name={icon} size={24} color={adjust && panel ? '#FFFFFF' : LIGHT} />
+                </View>
+                <Text style={s.toolText}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {sharing && (
+          <KeyboardAvoidingView behavior="padding" style={s.shade}>
+            <View style={s.sheet}>
+              <Text style={s.title}>نشر الريل</Text>
+              <TextInput style={s.input} placeholder="اكتب وصف..." placeholderTextColor="#A3ADC2" multiline maxLength={500} value={caption} onChangeText={setCaption} editable={!busy} />
+              <Pressable style={s.publish} onPress={send} disabled={busy}>
+                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.publishText}>نشر</Text>}
+              </Pressable>
+              {busy
+                ? <Text style={s.note}>عم يترفع الفيديو... لا تسكر التطبيق</Text>
+                : <Pressable onPress={() => setSharing(false)}><Text style={s.note}>رجوع للتعديل</Text></Pressable>}
+            </View>
+          </KeyboardAvoidingView>
+        )}
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#050B18', direction: 'ltr' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 8 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 10px #1C73FF55' },
+  title: { color: '#FFFFFF', fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  stage: { flex: 1, alignItems: 'center', marginVertical: 4 },
+  preview: { borderRadius: 16, borderWidth: 1.5, borderColor: BLUE, overflow: 'hidden', backgroundColor: '#000000', boxShadow: '0 0 16px #1C73FF88' },
+  clock: { color: '#FFFFFF', fontSize: 13, textAlign: 'center', marginTop: 4 },
+  dim: { color: '#7C879F' },
+  controls: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  history: { position: 'absolute', left: 18, flexDirection: 'row', gap: 8 },
+  small: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
+  off: { opacity: 0.35 },
+  play: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: BLUE, backgroundColor: '#101A2E', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 10px #1C73FF77' },
+  timeline: { borderTopWidth: 1, borderColor: '#1B2435', overflow: 'hidden' },
+  ruler: { height: 24 },
+  mark: { position: 'absolute', top: 5, width: 32, textAlign: 'center', color: '#7C879F', fontSize: 11 },
+  track: { height: 50, backgroundColor: '#0D1421', justifyContent: 'center' },
+  strip: { position: 'absolute', top: 2, height: 46, flexDirection: 'row', overflow: 'hidden', backgroundColor: '#17233C' },
+  cut: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(5, 11, 24, 0.75)' },
+  selection: { position: 'absolute', top: 0, height: 50, borderWidth: 2, borderColor: BLUE, borderRadius: 8 },
+  grab: { position: 'absolute', top: 0, height: 50, width: 36, justifyContent: 'center', paddingHorizontal: 8 },
+  handle: { width: 16, height: 30, borderRadius: 5, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  grip: { width: 2, height: 12, backgroundColor: '#FFFFFF' },
+  add: { position: 'absolute', right: 10, width: 34, height: 34, borderRadius: 8, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
+  lane: { height: 34, marginTop: 6, backgroundColor: '#0D1421', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#1B2435', alignItems: 'center', justifyContent: 'center' },
+  laneText: { color: LIGHT, fontSize: 13 },
+  playhead: { position: 'absolute', top: 18, bottom: 0, width: 2, backgroundColor: '#FFFFFF' },
+  panel: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingTop: 8 },
+  chip: { minWidth: 52, height: 34, borderRadius: 17, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: BLUE, borderColor: LIGHT },
+  chipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  toolbar: { flexGrow: 0, marginTop: 8 },
+  tools: { paddingHorizontal: 12, gap: 8 },
+  tool: { width: 52, alignItems: 'center', gap: 4 },
+  toolIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#101A2E', borderWidth: 1, borderColor: '#2B3B5C', alignItems: 'center', justifyContent: 'center' },
+  toolText: { color: '#FFFFFF', fontSize: 10.5, textAlign: 'center' },
+  shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.55)' },
+  sheet: { backgroundColor: '#0D1421', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1.5, borderColor: BLUE, padding: 18, gap: 12 },
+  input: { minHeight: 80, backgroundColor: '#050B18', color: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#2B3B5C', padding: 14, textAlign: 'right', textAlignVertical: 'top' },
+  publish: { height: 50, borderRadius: 14, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  publishText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  note: { color: '#A3ADC2', fontSize: 12.5, textAlign: 'center' },
+});
